@@ -13,6 +13,7 @@ from database.models import (
     GOALS_TABLE_SQL,
     SCHEMA_METADATA_TABLE_SQL,
     USER_PROFILE_TABLE_SQL,
+    VOCABULARY_WORDS_TABLE_SQL,
 )
 
 
@@ -42,6 +43,7 @@ class DatabaseManager:
             connection.execute(SCHEMA_METADATA_TABLE_SQL)
             connection.execute(USER_PROFILE_TABLE_SQL)
             connection.execute(GOALS_TABLE_SQL)
+            connection.execute(VOCABULARY_WORDS_TABLE_SQL)
             connection.execute(
                 "INSERT OR IGNORE INTO schema_metadata (version) VALUES (?)",
                 (CURRENT_SCHEMA_VERSION,),

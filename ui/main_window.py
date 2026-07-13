@@ -16,9 +16,11 @@ from PyQt6.QtWidgets import (
 
 from config.settings import AppSettings, settings
 from services.study_service import StudyService
+from services.vocabulary_service import VocabularyService
 from ui.dashboard_page import DashboardPage
 from ui.goals_page import GoalsPage
 from ui.onboarding_dialog import OnboardingDialog
+from ui.vocabulary_page import VocabularyPage
 
 
 class MainWindow(QMainWindow):
@@ -36,10 +38,12 @@ class MainWindow(QMainWindow):
     def __init__(
         self,
         study_service: StudyService,
+        vocabulary_service: VocabularyService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
         self.study_service = study_service
+        self.vocabulary_service = vocabulary_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -67,9 +71,11 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.dashboard_page = DashboardPage(self.study_service)
         self.goals_page = GoalsPage(self.study_service)
+        self.vocabulary_page = VocabularyPage(self.vocabulary_service)
         self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
         self.pages.addWidget(self.dashboard_page)
         self.pages.addWidget(self.goals_page)
+        self.pages.addWidget(self.vocabulary_page)
         root_layout.addWidget(self.pages, 1)
 
         self.setCentralWidget(root)
@@ -93,8 +99,8 @@ class MainWindow(QMainWindow):
         for name in self.NAVIGATION_ITEMS:
             button = QPushButton(name)
             button.setObjectName("navButton")
-            button.setCheckable(name in ("Dashboard", "Goals"))
-            button.setEnabled(name in ("Dashboard", "Goals"))
+            button.setCheckable(name in ("Dashboard", "Goals", "Vocabulary"))
+            button.setEnabled(name in ("Dashboard", "Goals", "Vocabulary"))
             button.clicked.connect(lambda checked=False, page=name: self._show_page(page))
             self.navigation_buttons[name] = button
             layout.addWidget(button)
@@ -107,7 +113,7 @@ class MainWindow(QMainWindow):
         return sidebar
 
     def _show_page(self, name: str) -> None:
-        page_indexes = {"Dashboard": 0, "Goals": 1}
+        page_indexes = {"Dashboard": 0, "Goals": 1, "Vocabulary": 2}
         if name not in page_indexes:
             return
         self.pages.setCurrentIndex(page_indexes[name])
@@ -118,6 +124,8 @@ class MainWindow(QMainWindow):
             self.dashboard_page.refresh()
         elif name == "Goals":
             self.goals_page.refresh()
+        elif name == "Vocabulary":
+            self.vocabulary_page.refresh()
 
     def _run_first_start_setup(self) -> None:
         if self.study_service.get_user() is not None:
@@ -150,6 +158,16 @@ class MainWindow(QMainWindow):
             }
             #statValue { font-size: 25px; font-weight: 700; color: #4f6df5; }
             #goalTitle { font-weight: 600; }
+            #reviewCard {
+                background: white; border: 1px solid #e5e9f2; border-radius: 12px;
+            }
+            #wordCardButton {
+                background: #f8faff; border: 1px solid #dce4ff;
+                border-radius: 10px; font-size: 30px; font-weight: 700;
+            }
+            #forgotButton { background: #fee2e2; color: #991b1b; padding: 9px; }
+            #vagueButton { background: #fef3c7; color: #92400e; padding: 9px; }
+            #masteredButton { background: #dcfce7; color: #166534; padding: 9px; }
             #mutedText { color: #718096; }
             #onboardingHeading { font-size: 19px; font-weight: 700; }
             QPushButton#primaryButton {
