@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 from config.settings import AppSettings, settings
 from services.growth_service import GrowthService
+from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
 from services.vocabulary_service import VocabularyService
@@ -23,6 +24,7 @@ from ui.dashboard_page import DashboardPage
 from ui.goals_page import GoalsPage
 from ui.onboarding_dialog import OnboardingDialog
 from ui.study_room_page import StudyRoomPage
+from ui.statistics_page import StatisticsPage
 from ui.vocabulary_page import VocabularyPage
 
 
@@ -44,6 +46,7 @@ class MainWindow(QMainWindow):
         vocabulary_service: VocabularyService,
         study_room_service: StudyRoomService,
         growth_service: GrowthService,
+        statistics_service: StatisticsService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
@@ -51,6 +54,7 @@ class MainWindow(QMainWindow):
         self.vocabulary_service = vocabulary_service
         self.study_room_service = study_room_service
         self.growth_service = growth_service
+        self.statistics_service = statistics_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -82,11 +86,13 @@ class MainWindow(QMainWindow):
         self.goals_page = GoalsPage(self.study_service)
         self.vocabulary_page = VocabularyPage(self.vocabulary_service)
         self.study_room_page = StudyRoomPage(self.study_room_service)
+        self.statistics_page = StatisticsPage(self.statistics_service)
         self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
         self.pages.addWidget(self.dashboard_page)
         self.pages.addWidget(self.goals_page)
         self.pages.addWidget(self.vocabulary_page)
         self.pages.addWidget(self.study_room_page)
+        self.pages.addWidget(self.statistics_page)
         root_layout.addWidget(self.pages, 1)
 
         self.setCentralWidget(root)
@@ -110,7 +116,13 @@ class MainWindow(QMainWindow):
         for name in self.NAVIGATION_ITEMS:
             button = QPushButton(name)
             button.setObjectName("navButton")
-            implemented_pages = ("Dashboard", "Goals", "Vocabulary", "Study Room")
+            implemented_pages = (
+                "Dashboard",
+                "Goals",
+                "Vocabulary",
+                "Study Room",
+                "Statistics",
+            )
             button.setCheckable(name in implemented_pages)
             button.setEnabled(name in implemented_pages)
             button.clicked.connect(lambda checked=False, page=name: self._show_page(page))
@@ -130,6 +142,7 @@ class MainWindow(QMainWindow):
             "Goals": 1,
             "Vocabulary": 2,
             "Study Room": 3,
+            "Statistics": 4,
         }
         if name not in page_indexes:
             return
@@ -145,6 +158,8 @@ class MainWindow(QMainWindow):
             self.vocabulary_page.refresh()
         elif name == "Study Room":
             self.study_room_page.refresh()
+        elif name == "Statistics":
+            self.statistics_page.refresh()
 
     def _run_first_start_setup(self) -> None:
         if self.study_service.get_user() is not None:

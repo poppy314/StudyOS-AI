@@ -27,6 +27,31 @@ class RecentActivity:
     detail: str
 
 
+@dataclass(frozen=True, slots=True)
+class GoalCompletionAnalysis:
+    """Goal progress distribution for Statistics 1.0."""
+
+    total: int
+    completed: int
+    in_progress: int
+    not_started: int
+    completion_rate: float
+
+
+@dataclass(frozen=True, slots=True)
+class StatisticsOverview:
+    """Range-aware data bundle consumed by the Statistics page."""
+
+    start_date: date
+    end_date: date
+    study_seconds: int
+    study_trend: list[StudyTrendPoint]
+    vocabulary_growth: dict[str, int]
+    review_counts: dict[str, int]
+    goal_analysis: GoalCompletionAnalysis
+    learning_type_distribution: dict[str, int]
+
+
 class StatisticsService:
     """Provide read-only study, vocabulary, and goal aggregates."""
 
@@ -73,6 +98,52 @@ class StatisticsService:
         """Return a daily trend covering the rolling monthly window."""
         return self._get_study_trend(days)
 
+    def get_study_seconds_for_range(
+        self,
+        start_date: date,
+        end_date: date,
+    ) -> int:
+        start, end_exclusive = self._range_boundaries(start_date, end_date)
+        return self._get_study_seconds_between(start, end_exclusive)
+
+    def get_study_trend_for_range(
+        self,
+        start_date: date,
+        end_date: date,
+    ) -> list[StudyTrendPoint]:
+        start, end_exclusive = self._range_boundaries(start_date, end_date)
+        rows = self.database.connect().execute(
+            """
+            SELECT substr(start_time, 1, 10) AS study_date,
+                   COALESCE(SUM(duration_seconds), 0) AS study_seconds
+            FROM study_sessions
+            WHERE end_time IS NOT NULL
+              AND duration_seconds IS NOT NULL
+              AND start_time >= ?
+              AND start_time < ?
+            GROUP BY substr(start_time, 1, 10)
+            ORDER BY study_date
+            """,
+            (
+                start.isoformat(timespec="seconds"),
+                end_exclusive.isoformat(timespec="seconds"),
+            ),
+        ).fetchall()
+        seconds_by_day = {
+            date.fromisoformat(row["study_date"]): int(row["study_seconds"])
+            for row in rows
+        }
+        day_count = (end_date - start_date).days + 1
+        return [
+            StudyTrendPoint(
+                day=start_date + timedelta(days=offset),
+                study_seconds=seconds_by_day.get(
+                    start_date + timedelta(days=offset), 0
+                ),
+            )
+            for offset in range(day_count)
+        ]
+
     def get_total_words(self) -> int:
         return self._integer_scalar("SELECT COUNT(*) FROM vocabulary_words")
 
@@ -102,6 +173,40 @@ class StatisticsService:
             (self.MASTERED_INTERVAL_DAYS,),
         )
 
+    def get_vocabulary_growth_statistics(self) -> dict[str, int]:
+        """Return the current vocabulary state available in schema version 4."""
+        return {
+            "English": self.get_words_count_by_language("English"),
+            "Spanish": self.get_words_count_by_language("Spanish"),
+            "New": self.get_new_words_count(),
+            "Mastered": self.get_mastered_words_count(),
+        }
+
+    def get_review_statistics(
+        self,
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> dict[str, int]:
+        query = """
+            SELECT language, COALESCE(SUM(review_count), 0) AS reviews
+            FROM vocabulary_words
+        """
+        parameters: tuple[object, ...] = ()
+        if start_date is not None or end_date is not None:
+            if start_date is None or end_date is None:
+                raise ValueError("Both start_date and end_date are required")
+            start, end_exclusive = self._range_boundaries(start_date, end_date)
+            query += " WHERE last_review >= ? AND last_review < ?"
+            parameters = (
+                start.isoformat(timespec="seconds"),
+                end_exclusive.isoformat(timespec="seconds"),
+            )
+        query += " GROUP BY language"
+        rows = self.database.connect().execute(query, parameters).fetchall()
+        counts = {"English": 0, "Spanish": 0}
+        counts.update({row["language"]: int(row["reviews"]) for row in rows})
+        return counts
+
     def get_goal_completion_rate(self) -> float:
         row = self.database.connect().execute(
             "SELECT COALESCE(AVG(progress), 0) FROM goals"
@@ -117,6 +222,77 @@ class StatisticsService:
     def get_total_tasks_count(self) -> int:
         """Count goals until a dedicated task table exists."""
         return self._integer_scalar("SELECT COUNT(*) FROM goals")
+
+    def get_goal_completion_analysis(self) -> GoalCompletionAnalysis:
+        row = self.database.connect().execute(
+            """
+            SELECT COUNT(*) AS total,
+                   SUM(CASE WHEN progress = 100 THEN 1 ELSE 0 END) AS completed,
+                   SUM(CASE WHEN progress > 0 AND progress < 100 THEN 1 ELSE 0 END)
+                       AS in_progress,
+                   SUM(CASE WHEN progress = 0 THEN 1 ELSE 0 END) AS not_started,
+                   COALESCE(AVG(progress), 0) AS completion_rate
+            FROM goals
+            """
+        ).fetchone()
+        return GoalCompletionAnalysis(
+            total=int(row["total"]),
+            completed=int(row["completed"] or 0),
+            in_progress=int(row["in_progress"] or 0),
+            not_started=int(row["not_started"] or 0),
+            completion_rate=round(float(row["completion_rate"]), 2),
+        )
+
+    def get_learning_type_distribution(
+        self,
+        start_date: date,
+        end_date: date,
+    ) -> dict[str, int]:
+        """Return comparable activity units for study sessions and reviews."""
+        start, end_exclusive = self._range_boundaries(start_date, end_date)
+        parameters = (
+            start.isoformat(timespec="seconds"),
+            end_exclusive.isoformat(timespec="seconds"),
+        )
+        study_sessions = self._integer_scalar(
+            """
+            SELECT COUNT(*) FROM study_sessions
+            WHERE end_time IS NOT NULL
+              AND duration_seconds IS NOT NULL
+              AND start_time >= ?
+              AND start_time < ?
+            """,
+            parameters,
+        )
+        vocabulary_reviews = self._integer_scalar(
+            """
+            SELECT COALESCE(SUM(review_count), 0) FROM vocabulary_words
+            WHERE last_review >= ? AND last_review < ?
+            """,
+            parameters,
+        )
+        return {
+            "Study Room sessions": study_sessions,
+            "Vocabulary reviews": vocabulary_reviews,
+        }
+
+    def get_statistics_overview(self, days: int = 7) -> StatisticsOverview:
+        if days <= 0:
+            raise ValueError("Statistics days must be greater than zero")
+        end_date = self._now_provider().date()
+        start_date = end_date - timedelta(days=days - 1)
+        return StatisticsOverview(
+            start_date=start_date,
+            end_date=end_date,
+            study_seconds=self.get_study_seconds_for_range(start_date, end_date),
+            study_trend=self.get_study_trend_for_range(start_date, end_date),
+            vocabulary_growth=self.get_vocabulary_growth_statistics(),
+            review_counts=self.get_review_statistics(start_date, end_date),
+            goal_analysis=self.get_goal_completion_analysis(),
+            learning_type_distribution=self.get_learning_type_distribution(
+                start_date, end_date
+            ),
+        )
 
     def get_study_streak(self) -> int:
         """Count consecutive study dates ending at the latest recorded date."""
@@ -258,6 +434,17 @@ class StatisticsService:
     ) -> int:
         row = self.database.connect().execute(query, parameters).fetchone()
         return int(row[0])
+
+    @staticmethod
+    def _range_boundaries(
+        start_date: date,
+        end_date: date,
+    ) -> tuple[datetime, datetime]:
+        if start_date > end_date:
+            raise ValueError("start_date cannot be after end_date")
+        start = datetime.combine(start_date, time.min)
+        end_exclusive = datetime.combine(end_date + timedelta(days=1), time.min)
+        return start, end_exclusive
 
     @staticmethod
     def _format_duration(duration_seconds: int) -> str:

@@ -47,6 +47,7 @@ def run() -> int:
             vocabulary_service,
             study_room_service,
             growth_service,
+            statistics_service,
         )
         if window.startup_cancelled:
             logger.info("First-run setup was cancelled")

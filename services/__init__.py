@@ -2,7 +2,9 @@
 
 from services.growth_service import DashboardSummary, GrowthLevel, GrowthService
 from services.statistics_service import (
+    GoalCompletionAnalysis,
     RecentActivity,
+    StatisticsOverview,
     StatisticsService,
     StudyTrendPoint,
 )
@@ -15,9 +17,11 @@ __all__ = [
     "DashboardSummary",
     "GrowthLevel",
     "GrowthService",
+    "GoalCompletionAnalysis",
     "ImportResult",
     "RecentActivity",
     "StatisticsService",
+    "StatisticsOverview",
     "StudyService",
     "StudyRoomService",
     "StudyTrendPoint",
