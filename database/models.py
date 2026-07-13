@@ -10,7 +10,7 @@ from datetime import date, datetime
 from sqlite3 import Row
 
 
-CURRENT_SCHEMA_VERSION = 4
+CURRENT_SCHEMA_VERSION = 5
 
 SCHEMA_METADATA_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS schema_metadata (
@@ -76,6 +76,22 @@ CREATE TABLE IF NOT EXISTS study_sessions (
     duration_seconds INTEGER,
     FOREIGN KEY (material_id) REFERENCES study_materials (id) ON DELETE CASCADE,
     CHECK (duration_seconds IS NULL OR duration_seconds >= 0)
+)
+"""
+
+TASKS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    subject TEXT NOT NULL CHECK (subject IN ('AI', 'English', 'Spanish', 'Other')),
+    date TEXT NOT NULL,
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes > 0),
+    status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'completed')),
+    priority INTEGER NOT NULL DEFAULT 2 CHECK (priority BETWEEN 1 AND 3),
+    xp_reward INTEGER NOT NULL DEFAULT 10 CHECK (xp_reward >= 0),
+    created_time TEXT NOT NULL
 )
 """
 
@@ -207,4 +223,35 @@ class StudySession:
             start_time=datetime.fromisoformat(row["start_time"]),
             end_time=datetime.fromisoformat(end_time) if end_time else None,
             duration_seconds=row["duration_seconds"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class Task:
+    """A scheduled learning task that can earn XP when completed."""
+
+    id: int
+    title: str
+    description: str
+    subject: str
+    date: date
+    duration_minutes: int
+    status: str
+    priority: int
+    xp_reward: int
+    created_time: datetime
+
+    @classmethod
+    def from_row(cls, row: Row) -> "Task":
+        return cls(
+            id=row["id"],
+            title=row["title"],
+            description=row["description"],
+            subject=row["subject"],
+            date=date.fromisoformat(row["date"]),
+            duration_minutes=row["duration_minutes"],
+            status=row["status"],
+            priority=row["priority"],
+            xp_reward=row["xp_reward"],
+            created_time=datetime.fromisoformat(row["created_time"]),
         )

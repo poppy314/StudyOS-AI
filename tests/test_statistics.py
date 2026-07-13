@@ -120,6 +120,19 @@ def test_goal_completion_calculation(statistics) -> None:
         """,
         (("Completed", 100), ("In progress", 50), ("Not started", 0)),
     )
+    database.connect().executemany(
+        """
+        INSERT INTO tasks
+            (title, description, subject, date, duration_minutes,
+             status, priority, xp_reward, created_time)
+        VALUES (?, '', 'Other', ?, 30, ?, 2, 10, ?)
+        """,
+        (
+            ("Completed task", NOW.date().isoformat(), "completed", NOW.isoformat()),
+            ("Pending task 1", NOW.date().isoformat(), "pending", NOW.isoformat()),
+            ("Pending task 2", NOW.date().isoformat(), "pending", NOW.isoformat()),
+        ),
+    )
     database.connect().commit()
 
     assert service.get_goal_completion_rate() == 50.0

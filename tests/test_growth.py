@@ -73,9 +73,13 @@ def test_xp_calculation(growth_context) -> None:
     )
     database.connect().execute(
         """
-        INSERT INTO goals (title, description, progress, priority)
-        VALUES ('Complete Sprint', '', 100, 3)
-        """
+        INSERT INTO tasks
+            (title, description, subject, date, duration_minutes,
+             status, priority, xp_reward, created_time)
+        VALUES ('Complete Sprint', '', 'AI', ?, 30,
+                'completed', 3, 50, ?)
+        """,
+        (NOW.date().isoformat(), NOW.isoformat(timespec="seconds")),
     )
     database.connect().commit()
 

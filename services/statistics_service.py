@@ -214,14 +214,12 @@ class StatisticsService:
         return round(float(row[0]), 2)
 
     def get_completed_tasks_count(self) -> int:
-        """Count completed goals until a dedicated task table exists."""
         return self._integer_scalar(
-            "SELECT COUNT(*) FROM goals WHERE progress = 100"
+            "SELECT COUNT(*) FROM tasks WHERE status = 'completed'"
         )
 
     def get_total_tasks_count(self) -> int:
-        """Count goals until a dedicated task table exists."""
-        return self._integer_scalar("SELECT COUNT(*) FROM goals")
+        return self._integer_scalar("SELECT COUNT(*) FROM tasks")
 
     def get_goal_completion_analysis(self) -> GoalCompletionAnalysis:
         row = self.database.connect().execute(

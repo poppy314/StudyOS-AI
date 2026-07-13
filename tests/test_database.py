@@ -34,6 +34,7 @@ def test_initialize_creates_schema_metadata(database: DatabaseManager) -> None:
         "vocabulary_words",
         "study_materials",
         "study_sessions",
+        "tasks",
     }.issubset(tables)
 
 

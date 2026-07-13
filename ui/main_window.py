@@ -19,6 +19,7 @@ from services.growth_service import GrowthService
 from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
+from services.task_service import TaskService
 from services.vocabulary_service import VocabularyService
 from ui.dashboard_page import DashboardPage
 from ui.goals_page import GoalsPage
@@ -47,6 +48,7 @@ class MainWindow(QMainWindow):
         study_room_service: StudyRoomService,
         growth_service: GrowthService,
         statistics_service: StatisticsService,
+        task_service: TaskService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
@@ -55,6 +57,7 @@ class MainWindow(QMainWindow):
         self.study_room_service = study_room_service
         self.growth_service = growth_service
         self.statistics_service = statistics_service
+        self.task_service = task_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -81,7 +84,7 @@ class MainWindow(QMainWindow):
 
         self.pages = QStackedWidget()
         self.dashboard_page = DashboardPage(
-            self.study_service, self.growth_service
+            self.study_service, self.growth_service, self.task_service
         )
         self.goals_page = GoalsPage(self.study_service)
         self.vocabulary_page = VocabularyPage(self.vocabulary_service)
@@ -187,10 +190,11 @@ class MainWindow(QMainWindow):
             #navButton:disabled { color: #556176; }
             #pageTitle { font-size: 25px; font-weight: 700; }
             #sectionTitle { font-size: 18px; font-weight: 600; }
-            #statCard, #goalCard, #activityCard, #growthCard {
+            #statCard, #goalCard, #activityCard, #growthCard, #progressCard {
                 background: white; border: 1px solid #e5e9f2; border-radius: 10px;
             }
             #statValue { font-size: 25px; font-weight: 700; color: #4f6df5; }
+            #progressValue { font-size: 20px; font-weight: 700; color: #304ac2; }
             #growthCard { background: #eef2ff; border-color: #dce4ff; }
             #growthLevel { font-size: 20px; font-weight: 700; color: #304ac2; }
             #activityDate { color: #4f6df5; font-weight: 600; min-width: 45px; }

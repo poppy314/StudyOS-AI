@@ -13,6 +13,7 @@ from services.growth_service import GrowthService
 from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
+from services.task_service import TaskService
 from services.vocabulary_service import VocabularyService
 
 
@@ -41,13 +42,15 @@ def run() -> int:
         vocabulary_service = VocabularyService(database)
         study_room_service = StudyRoomService(database, vocabulary_service)
         statistics_service = StatisticsService(database)
-        growth_service = GrowthService(statistics_service)
+        task_service = TaskService(database)
+        growth_service = GrowthService(statistics_service, task_service)
         window = MainWindow(
             study_service,
             vocabulary_service,
             study_room_service,
             growth_service,
             statistics_service,
+            task_service,
         )
         if window.startup_cancelled:
             logger.info("First-run setup was cancelled")

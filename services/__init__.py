@@ -10,6 +10,7 @@ from services.statistics_service import (
 )
 from services.study_service import DEFAULT_GOAL_TITLES, StudyService
 from services.study_room_service import StudyRoomService
+from services.task_service import TaskService
 from services.vocabulary_service import ImportResult, VocabularyService
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "StudyService",
     "StudyRoomService",
     "StudyTrendPoint",
+    "TaskService",
     "VocabularyService",
 ]

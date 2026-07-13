@@ -15,6 +15,7 @@ from database.db import DatabaseManager
 from services.growth_service import GrowthService
 from services.statistics_service import StatisticsService, StudyTrendPoint
 from services.study_service import StudyService
+from services.task_service import TaskService
 from ui.components.study_trend_chart import StudyTrendChart
 from ui.dashboard_page import DashboardPage
 
@@ -35,6 +36,7 @@ def test_dashboard_loads_statistics(qapp, tmp_path) -> None:
     study_service.create_user("Dashboard User", 2, start_date=NOW.date())
     statistics = StatisticsService(database, now_provider=lambda: NOW)
     growth = GrowthService(statistics)
+    task_service = TaskService(database, now_provider=lambda: NOW)
 
     connection = database.connect()
     material_id = connection.execute(
@@ -90,9 +92,11 @@ def test_dashboard_loads_statistics(qapp, tmp_path) -> None:
     )
     connection.commit()
 
-    page = DashboardPage(study_service, growth)
+    page = DashboardPage(
+        study_service, growth, task_service, now_provider=lambda: NOW
+    )
 
-    assert page.greeting_label.text() == "Welcome back, Dashboard User"
+    assert page.greeting_label.text() == "Good Afternoon Dashboard User"
     assert page.metric_values["today_study"].text() == "120 min"
     assert page.metric_values["week_study"].text() == "120 min"
     assert page.metric_values["english_words"].text() == "1"

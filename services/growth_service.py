@@ -9,6 +9,7 @@ from services.statistics_service import (
     StatisticsService,
     StudyTrendPoint,
 )
+from services.task_service import TaskService
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,7 +39,6 @@ class GrowthService:
     """Build Dashboard-ready growth data without persisting derived XP."""
 
     XP_PER_REVIEW = 5
-    XP_PER_COMPLETED_GOAL = 50
     LEVELS = (
         (1, "Beginner", 0, 100),
         (2, "Learner", 100, 300),
@@ -47,17 +47,19 @@ class GrowthService:
         (5, "Professional", 1000, None),
     )
 
-    def __init__(self, statistics_service: StatisticsService) -> None:
+    def __init__(
+        self,
+        statistics_service: StatisticsService,
+        task_service: TaskService | None = None,
+    ) -> None:
         self.statistics = statistics_service
+        self.tasks = task_service or TaskService(statistics_service.database)
 
     def calculate_total_xp(self) -> int:
         study_xp = self.statistics.get_total_study_minutes()
         vocabulary_xp = self.statistics.get_review_count() * self.XP_PER_REVIEW
-        goal_xp = (
-            self.statistics.get_completed_tasks_count()
-            * self.XP_PER_COMPLETED_GOAL
-        )
-        return study_xp + vocabulary_xp + goal_xp
+        task_xp = self.tasks.get_completed_task_xp()
+        return study_xp + vocabulary_xp + task_xp
 
     def get_growth_level(self, total_xp: int | None = None) -> GrowthLevel:
         xp = self.calculate_total_xp() if total_xp is None else total_xp
