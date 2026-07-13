@@ -8,7 +8,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
-from database.models import CURRENT_SCHEMA_VERSION, SCHEMA_METADATA_TABLE_SQL
+from database.models import (
+    CURRENT_SCHEMA_VERSION,
+    GOALS_TABLE_SQL,
+    SCHEMA_METADATA_TABLE_SQL,
+    USER_PROFILE_TABLE_SQL,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -35,6 +40,8 @@ class DatabaseManager:
         """Create infrastructure tables and record the current schema version."""
         with self.transaction() as connection:
             connection.execute(SCHEMA_METADATA_TABLE_SQL)
+            connection.execute(USER_PROFILE_TABLE_SQL)
+            connection.execute(GOALS_TABLE_SQL)
             connection.execute(
                 "INSERT OR IGNORE INTO schema_metadata (version) VALUES (?)",
                 (CURRENT_SCHEMA_VERSION,),

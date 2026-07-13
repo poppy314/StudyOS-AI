@@ -1,22 +1,52 @@
-"""Main desktop window."""
+"""Main application shell and navigation."""
 
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QLabel, QMainWindow, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from config.settings import AppSettings, settings
+from services.study_service import StudyService
+from ui.dashboard_page import DashboardPage
+from ui.goals_page import GoalsPage
+from ui.onboarding_dialog import OnboardingDialog
 
 
 class MainWindow(QMainWindow):
-    """Top-level window and future navigation shell for StudyOS AI."""
+    """Top-level StudyOS AI window with persistent left navigation."""
 
-    def __init__(self, app_settings: AppSettings = settings) -> None:
+    NAVIGATION_ITEMS = (
+        "Dashboard",
+        "Goals",
+        "Vocabulary",
+        "Study Room",
+        "Projects",
+        "Statistics",
+    )
+
+    def __init__(
+        self,
+        study_service: StudyService,
+        app_settings: AppSettings = settings,
+    ) -> None:
         super().__init__()
+        self.study_service = study_service
         self.app_settings = app_settings
+        self.startup_cancelled = False
+        self.navigation_buttons: dict[str, QPushButton] = {}
         self._configure_window()
         self._build_ui()
+        self._apply_styles()
+        self._run_first_start_setup()
 
     def _configure_window(self) -> None:
         self.setWindowTitle(self.app_settings.app_name)
@@ -24,22 +54,114 @@ class MainWindow(QMainWindow):
             self.app_settings.window_width,
             self.app_settings.window_height,
         )
+        self.setMinimumSize(860, 560)
 
     def _build_ui(self) -> None:
-        title = QLabel(self.app_settings.app_name)
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setFont(QFont("", 28, QFont.Weight.Bold))
+        root = QWidget()
+        root_layout = QHBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
 
-        subtitle = QLabel(self.app_settings.app_subtitle)
-        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle.setFont(QFont("", 13))
+        root_layout.addWidget(self._build_sidebar())
 
-        layout = QVBoxLayout()
+        self.pages = QStackedWidget()
+        self.dashboard_page = DashboardPage(self.study_service)
+        self.goals_page = GoalsPage(self.study_service)
+        self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
+        self.pages.addWidget(self.dashboard_page)
+        self.pages.addWidget(self.goals_page)
+        root_layout.addWidget(self.pages, 1)
+
+        self.setCentralWidget(root)
+        self._show_page("Dashboard")
+
+    def _build_sidebar(self) -> QFrame:
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(190)
+
+        brand = QLabel("StudyOS AI")
+        brand.setObjectName("brand")
+        brand.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(14, 24, 14, 20)
+        layout.setSpacing(8)
+        layout.addWidget(brand)
+        layout.addSpacing(20)
+
+        for name in self.NAVIGATION_ITEMS:
+            button = QPushButton(name)
+            button.setObjectName("navButton")
+            button.setCheckable(name in ("Dashboard", "Goals"))
+            button.setEnabled(name in ("Dashboard", "Goals"))
+            button.clicked.connect(lambda checked=False, page=name: self._show_page(page))
+            self.navigation_buttons[name] = button
+            layout.addWidget(button)
+
         layout.addStretch()
-        layout.addWidget(title)
-        layout.addWidget(subtitle)
-        layout.addStretch()
+        version = QLabel(f"Version {self.app_settings.app_version}")
+        version.setObjectName("sidebarVersion")
+        version.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(version)
+        return sidebar
 
-        central_widget = QWidget()
-        central_widget.setLayout(layout)
-        self.setCentralWidget(central_widget)
+    def _show_page(self, name: str) -> None:
+        page_indexes = {"Dashboard": 0, "Goals": 1}
+        if name not in page_indexes:
+            return
+        self.pages.setCurrentIndex(page_indexes[name])
+        for button_name, button in self.navigation_buttons.items():
+            if button.isCheckable():
+                button.setChecked(button_name == name)
+        if name == "Dashboard":
+            self.dashboard_page.refresh()
+        elif name == "Goals":
+            self.goals_page.refresh()
+
+    def _run_first_start_setup(self) -> None:
+        if self.study_service.get_user() is not None:
+            return
+        dialog = OnboardingDialog(self.study_service, self)
+        if dialog.exec() == OnboardingDialog.DialogCode.Accepted:
+            self.dashboard_page.refresh()
+            self.goals_page.refresh()
+        else:
+            self.startup_cancelled = True
+
+    def _apply_styles(self) -> None:
+        self.setStyleSheet(
+            """
+            QMainWindow, QWidget { background: #f5f7fb; color: #1f2937; }
+            #sidebar { background: #172033; }
+            #brand { color: white; font-size: 20px; font-weight: 700; }
+            #sidebarVersion { color: #718096; }
+            #navButton {
+                color: #cbd5e1; background: transparent; border: 0;
+                border-radius: 7px; padding: 11px 12px; text-align: left;
+            }
+            #navButton:hover:enabled { background: #24324a; color: white; }
+            #navButton:checked { background: #4f6df5; color: white; }
+            #navButton:disabled { color: #556176; }
+            #pageTitle { font-size: 25px; font-weight: 700; }
+            #sectionTitle { font-size: 18px; font-weight: 600; }
+            #statCard, #goalCard {
+                background: white; border: 1px solid #e5e9f2; border-radius: 10px;
+            }
+            #statValue { font-size: 25px; font-weight: 700; color: #4f6df5; }
+            #goalTitle { font-weight: 600; }
+            #mutedText { color: #718096; }
+            #onboardingHeading { font-size: 19px; font-weight: 700; }
+            QPushButton#primaryButton {
+                background: #4f6df5; color: white; border: 0;
+                border-radius: 6px; padding: 8px 18px;
+            }
+            QPushButton#primaryButton:hover { background: #3f5bd8; }
+            QLineEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QComboBox {
+                background: white; border: 1px solid #d7dce5;
+                border-radius: 5px; padding: 6px;
+            }
+            QTableWidget { background: white; border: 1px solid #e5e9f2; }
+            QHeaderView::section { background: #edf1f7; padding: 7px; border: 0; }
+            """
+        )

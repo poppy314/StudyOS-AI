@@ -22,6 +22,13 @@ def test_initialize_creates_schema_metadata(database: DatabaseManager) -> None:
 
     assert row is not None
     assert row["version"] == CURRENT_SCHEMA_VERSION
+    tables = {
+        item["name"]
+        for item in database.connect().execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+    }
+    assert {"user_profile", "goals"}.issubset(tables)
 
 
 def test_initialize_is_idempotent(database: DatabaseManager) -> None:

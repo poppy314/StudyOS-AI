@@ -2,7 +2,7 @@
 
 StudyOS AI 是一个供个人使用的桌面学习操作系统，目标是帮助用户管理长期学习目标，并逐步提供 AI 每日计划、智能词汇复习、学习资料管理、语言训练和成长统计能力。
 
-当前版本处于 **Sprint 0**，仅包含工程架构、基础窗口、SQLite 连接管理和日志系统，不包含具体学习业务功能。
+当前版本已完成 **Sprint 1**，包含首次用户初始化、学习目标管理、Dashboard 首页、SQLite 连接管理和基础日志系统。AI 功能尚未接入。
 
 ## 环境要求
 
@@ -41,8 +41,8 @@ StudyOS-AI/
 ├── README.md               # 项目说明
 ├── config/                 # 应用设置和日志配置
 ├── database/               # SQLite 连接和基础模型
-├── ui/                     # 主窗口和可复用组件
-├── services/               # 应用服务扩展点
+├── ui/                     # 主窗口、Dashboard、Goals 和可复用组件
+├── services/               # 用户资料与目标业务服务
 ├── modules/                # 业务模块扩展点
 ├── resources/              # 静态资源
 ├── tests/                  # 自动化测试
@@ -57,11 +57,19 @@ StudyOS-AI/
 - 日志同时输出到控制台和滚动文件。
 - 后续耗时的 AI、TTS 和资料处理任务应在 Qt 工作线程中执行，避免阻塞界面。
 
-## Sprint 1 建议
+## 当前功能
 
-1. 建立长期学习目标与每日任务的领域模型和 SQLite 表结构。
-2. 引入轻量数据库迁移机制。
-3. 实现目标与任务的最小 CRUD 界面。
-4. 定义可替换的 AI 学习计划服务接口，暂不绑定具体模型供应商。
+1. 首次运行创建用户资料，设置用户名和每日学习时间。
+2. 默认创建 AI Project、English Speaking、Spanish Learning 和 Career Preparation 四个目标。
+3. Dashboard 显示用户名、学习天数、每日学习时长和目标进度。
+4. Goals 页面支持新增目标和更新完成进度。
+5. 左侧导航已预留 Vocabulary、Study Room、Projects 和 Statistics。
 
-词汇系统、艾宾浩斯复习、PDF/TXT 管理、TTS、口语训练、Dashboard 和大创项目空间建议在后续 Sprint 分阶段实现。
+## 下一步建议
+
+1. 完善目标编辑、删除和归档能力。
+2. 增加每日学习任务模型和任务完成记录。
+3. 建立正式的数据库迁移执行器。
+4. 增加 Dashboard 趋势图和近期任务区域。
+
+AI 计划、词汇系统、PDF/TXT 管理、TTS、口语训练和大创项目空间建议在后续 Sprint 分阶段实现。

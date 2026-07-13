@@ -15,7 +15,7 @@ class AppSettings:
 
     app_name: str = "StudyOS AI"
     app_subtitle: str = "Personal Learning Operating System"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     window_width: int = 960
     window_height: int = 640
     database_path: Path = PROJECT_ROOT / "studyos.db"

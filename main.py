@@ -9,6 +9,7 @@ from config.logging_config import configure_logging
 from config.qt_runtime import prepare_qt_runtime
 from config.settings import settings
 from database.db import DatabaseManager
+from services.study_service import StudyService
 
 
 # Prepare native Windows libraries before importing any PyQt6 module.
@@ -32,7 +33,11 @@ def run() -> int:
         app.setApplicationName(settings.app_name)
         app.setApplicationVersion(settings.app_version)
 
-        window = MainWindow()
+        study_service = StudyService(database)
+        window = MainWindow(study_service)
+        if window.startup_cancelled:
+            logger.info("First-run setup was cancelled")
+            return 0
         window.show()
         logger.info("%s started", settings.app_name)
         return app.exec()
