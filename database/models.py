@@ -10,7 +10,7 @@ from datetime import date, datetime
 from sqlite3 import Row
 
 
-CURRENT_SCHEMA_VERSION = 3
+CURRENT_SCHEMA_VERSION = 4
 
 SCHEMA_METADATA_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS schema_metadata (
@@ -53,6 +53,29 @@ CREATE TABLE IF NOT EXISTS vocabulary_words (
     next_review TEXT NOT NULL,
     last_review TEXT,
     UNIQUE (word, language)
+)
+"""
+
+STUDY_MATERIALS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS study_materials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    source_path TEXT NOT NULL,
+    file_type TEXT NOT NULL CHECK (file_type IN ('TXT', 'Markdown')),
+    content TEXT NOT NULL,
+    imported_at TEXT NOT NULL
+)
+"""
+
+STUDY_SESSIONS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS study_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    material_id INTEGER NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT,
+    duration_seconds INTEGER,
+    FOREIGN KEY (material_id) REFERENCES study_materials (id) ON DELETE CASCADE,
+    CHECK (duration_seconds IS NULL OR duration_seconds >= 0)
 )
 """
 
@@ -139,4 +162,49 @@ class VocabularyWord:
             interval=row["interval"],
             next_review=datetime.fromisoformat(row["next_review"]),
             last_review=datetime.fromisoformat(last_review) if last_review else None,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StudyMaterial:
+    """An imported local text or Markdown learning resource."""
+
+    id: int
+    title: str
+    source_path: str
+    file_type: str
+    content: str
+    imported_at: datetime
+
+    @classmethod
+    def from_row(cls, row: Row) -> "StudyMaterial":
+        return cls(
+            id=row["id"],
+            title=row["title"],
+            source_path=row["source_path"],
+            file_type=row["file_type"],
+            content=row["content"],
+            imported_at=datetime.fromisoformat(row["imported_at"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StudySession:
+    """One timed reading session associated with a material."""
+
+    id: int
+    material_id: int
+    start_time: datetime
+    end_time: datetime | None
+    duration_seconds: int | None
+
+    @classmethod
+    def from_row(cls, row: Row) -> "StudySession":
+        end_time = row["end_time"]
+        return cls(
+            id=row["id"],
+            material_id=row["material_id"],
+            start_time=datetime.fromisoformat(row["start_time"]),
+            end_time=datetime.fromisoformat(end_time) if end_time else None,
+            duration_seconds=row["duration_seconds"],
         )

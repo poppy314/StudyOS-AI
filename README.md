@@ -2,7 +2,7 @@
 
 StudyOS AI 是一个供个人使用的桌面学习操作系统，目标是帮助用户管理长期学习目标，并逐步提供 AI 每日计划、智能词汇复习、学习资料管理、语言训练和成长统计能力。
 
-当前版本已完成 **Sprint 2**，包含用户与目标管理、Dashboard、CSV 词库导入和间隔复习引擎。AI 功能尚未接入。
+当前版本已完成 **Sprint 3**，包含用户与目标管理、词汇复习，以及本地 Study Room 阅读学习闭环。AI 功能尚未接入。
 
 ## 环境要求
 
@@ -41,8 +41,8 @@ StudyOS-AI/
 ├── README.md               # 项目说明
 ├── config/                 # 应用设置和日志配置
 ├── database/               # SQLite 连接和基础模型
-├── ui/                     # Dashboard、Goals、Vocabulary 和可复用组件
-├── services/               # 用户、目标、词库与复习业务服务
+├── ui/                     # Dashboard、Goals、Vocabulary、Study Room
+├── services/               # 用户、目标、词库、材料与 Session 服务
 ├── modules/                # 纯业务算法（含 spaced repetition）
 ├── resources/              # 静态资源
 ├── tests/                  # 自动化测试
@@ -67,12 +67,16 @@ StudyOS-AI/
 6. CSV 导入 English/Spanish 词库并自动过滤重复单词。
 7. 卡片式今日复习，支持 Forgot、Vague、Mastered 三种反馈。
 8. 简化 SM-2 算法自动维护复习次数、难度因子、间隔及下次复习时间。
+9. 导入 TXT/Markdown 学习资料，并在应用内阅读。
+10. 选中英文或西班牙语单词，填写释义和例句后加入现有词库。
+11. 使用系统 TTS 朗读当前材料。
+12. 开始/结束学习 Session，记录材料、起止时间和学习时长。
 
 ## 下一步建议
 
-1. 增加 Study Room 与每日学习 Session 记录。
+1. 实现 Statistics 页面，汇总每日学习时长、Session 和词汇复习量。
 2. 将目标、词汇复习和学习时长汇总到统一日历。
 3. 建立正式的数据库迁移执行器。
-4. 增加词库筛选、手工编辑、删除和导出。
+4. 增加材料搜索、阅读位置保存和最近阅读列表。
 
 AI 计划、词汇系统、PDF/TXT 管理、TTS、口语训练和大创项目空间建议在后续 Sprint 分阶段实现。

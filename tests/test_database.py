@@ -28,7 +28,13 @@ def test_initialize_creates_schema_metadata(database: DatabaseManager) -> None:
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         ).fetchall()
     }
-    assert {"user_profile", "goals", "vocabulary_words"}.issubset(tables)
+    assert {
+        "user_profile",
+        "goals",
+        "vocabulary_words",
+        "study_materials",
+        "study_sessions",
+    }.issubset(tables)
 
 
 def test_initialize_is_idempotent(database: DatabaseManager) -> None:

@@ -9,6 +9,7 @@ from config.logging_config import configure_logging
 from config.qt_runtime import prepare_qt_runtime
 from config.settings import settings
 from database.db import DatabaseManager
+from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
 from services.vocabulary_service import VocabularyService
 
@@ -36,7 +37,8 @@ def run() -> int:
 
         study_service = StudyService(database)
         vocabulary_service = VocabularyService(database)
-        window = MainWindow(study_service, vocabulary_service)
+        study_room_service = StudyRoomService(database, vocabulary_service)
+        window = MainWindow(study_service, vocabulary_service, study_room_service)
         if window.startup_cancelled:
             logger.info("First-run setup was cancelled")
             return 0
