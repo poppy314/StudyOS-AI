@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from config.settings import AppSettings, settings
+from services.growth_service import GrowthService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
 from services.vocabulary_service import VocabularyService
@@ -42,12 +43,14 @@ class MainWindow(QMainWindow):
         study_service: StudyService,
         vocabulary_service: VocabularyService,
         study_room_service: StudyRoomService,
+        growth_service: GrowthService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
         self.study_service = study_service
         self.vocabulary_service = vocabulary_service
         self.study_room_service = study_room_service
+        self.growth_service = growth_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -73,7 +76,9 @@ class MainWindow(QMainWindow):
         root_layout.addWidget(self._build_sidebar())
 
         self.pages = QStackedWidget()
-        self.dashboard_page = DashboardPage(self.study_service)
+        self.dashboard_page = DashboardPage(
+            self.study_service, self.growth_service
+        )
         self.goals_page = GoalsPage(self.study_service)
         self.vocabulary_page = VocabularyPage(self.vocabulary_service)
         self.study_room_page = StudyRoomPage(self.study_room_service)
@@ -167,10 +172,13 @@ class MainWindow(QMainWindow):
             #navButton:disabled { color: #556176; }
             #pageTitle { font-size: 25px; font-weight: 700; }
             #sectionTitle { font-size: 18px; font-weight: 600; }
-            #statCard, #goalCard {
+            #statCard, #goalCard, #activityCard, #growthCard {
                 background: white; border: 1px solid #e5e9f2; border-radius: 10px;
             }
             #statValue { font-size: 25px; font-weight: 700; color: #4f6df5; }
+            #growthCard { background: #eef2ff; border-color: #dce4ff; }
+            #growthLevel { font-size: 20px; font-weight: 700; color: #304ac2; }
+            #activityDate { color: #4f6df5; font-weight: 600; min-width: 45px; }
             #goalTitle { font-weight: 600; }
             #reviewCard {
                 background: white; border: 1px solid #e5e9f2; border-radius: 12px;

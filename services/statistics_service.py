@@ -17,6 +17,16 @@ class StudyTrendPoint:
     study_seconds: int
 
 
+@dataclass(frozen=True, slots=True)
+class RecentActivity:
+    """A display-ready recent learning event."""
+
+    occurred_at: datetime
+    activity_type: str
+    title: str
+    detail: str
+
+
 class StatisticsService:
     """Provide read-only study, vocabulary, and goal aggregates."""
 
@@ -46,6 +56,16 @@ class StatisticsService:
         start = datetime.combine(now.date().replace(day=1), time.min)
         return self._get_study_seconds_between(start, now)
 
+    def get_total_study_minutes(self) -> int:
+        """Return earned whole study minutes across completed sessions."""
+        return self._integer_scalar(
+            """
+            SELECT COALESCE(SUM(CAST(duration_seconds / 60 AS INTEGER)), 0)
+            FROM study_sessions
+            WHERE end_time IS NOT NULL AND duration_seconds IS NOT NULL
+            """
+        )
+
     def get_daily_study_trend(self, days: int = 7) -> list[StudyTrendPoint]:
         return self._get_study_trend(days)
 
@@ -55,6 +75,15 @@ class StatisticsService:
 
     def get_total_words(self) -> int:
         return self._integer_scalar("SELECT COUNT(*) FROM vocabulary_words")
+
+    def get_words_count_by_language(self, language: str) -> int:
+        normalized = language.strip().title()
+        if normalized not in ("English", "Spanish"):
+            raise ValueError("Language must be English or Spanish")
+        return self._integer_scalar(
+            "SELECT COUNT(*) FROM vocabulary_words WHERE language = ?",
+            (normalized,),
+        )
 
     def get_new_words_count(self) -> int:
         return self._integer_scalar(
@@ -88,6 +117,81 @@ class StatisticsService:
     def get_total_tasks_count(self) -> int:
         """Count goals until a dedicated task table exists."""
         return self._integer_scalar("SELECT COUNT(*) FROM goals")
+
+    def get_study_streak(self) -> int:
+        """Count consecutive study dates ending at the latest recorded date."""
+        now = self._now_provider()
+        rows = self.database.connect().execute(
+            """
+            SELECT DISTINCT substr(start_time, 1, 10) AS study_date
+            FROM study_sessions
+            WHERE end_time IS NOT NULL
+              AND duration_seconds IS NOT NULL
+              AND start_time < ?
+            ORDER BY study_date DESC
+            """,
+            (now.isoformat(timespec="seconds"),),
+        ).fetchall()
+        if not rows:
+            return 0
+
+        dates = [date.fromisoformat(row["study_date"]) for row in rows]
+        streak = 1
+        for previous, current in zip(dates, dates[1:]):
+            if previous - current != timedelta(days=1):
+                break
+            streak += 1
+        return streak
+
+    def get_recent_activities(self, limit: int = 5) -> list[RecentActivity]:
+        if limit <= 0:
+            return []
+
+        session_rows = self.database.connect().execute(
+            """
+            SELECT s.start_time, s.duration_seconds, m.title
+            FROM study_sessions AS s
+            JOIN study_materials AS m ON m.id = s.material_id
+            WHERE s.end_time IS NOT NULL AND s.duration_seconds IS NOT NULL
+            ORDER BY s.start_time DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        activities = [
+            RecentActivity(
+                occurred_at=datetime.fromisoformat(row["start_time"]),
+                activity_type="Study Room",
+                title=row["title"],
+                detail=self._format_duration(row["duration_seconds"]),
+            )
+            for row in session_rows
+        ]
+
+        vocabulary_rows = self.database.connect().execute(
+            """
+            SELECT substr(last_review, 1, 10) AS review_date,
+                   MAX(last_review) AS latest_review,
+                   COUNT(*) AS reviewed_words
+            FROM vocabulary_words
+            WHERE last_review IS NOT NULL
+            GROUP BY substr(last_review, 1, 10)
+            ORDER BY latest_review DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        activities.extend(
+            RecentActivity(
+                occurred_at=datetime.fromisoformat(row["latest_review"]),
+                activity_type="Vocabulary",
+                title="Vocabulary review",
+                detail=f"Reviewed {row['reviewed_words']} words",
+            )
+            for row in vocabulary_rows
+        )
+        activities.sort(key=lambda item: item.occurred_at, reverse=True)
+        return activities[:limit]
 
     def _get_study_seconds_between(
         self,
@@ -154,3 +258,10 @@ class StatisticsService:
     ) -> int:
         row = self.database.connect().execute(query, parameters).fetchone()
         return int(row[0])
+
+    @staticmethod
+    def _format_duration(duration_seconds: int) -> str:
+        minutes = duration_seconds // 60
+        if minutes:
+            return f"{minutes} min"
+        return f"{duration_seconds} sec"
