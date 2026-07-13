@@ -1,0 +1,3 @@
+# Keep the Qt runtime reproducible across Windows development environments.
+PyQt6==6.10.2
+pytest>=8.0,<9.0

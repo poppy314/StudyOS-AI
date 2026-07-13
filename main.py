@@ -1,0 +1,47 @@
+"""StudyOS AI application entry point."""
+
+from __future__ import annotations
+
+import logging
+import sys
+
+from config.logging_config import configure_logging
+from config.qt_runtime import prepare_qt_runtime
+from config.settings import settings
+from database.db import DatabaseManager
+
+
+# Prepare native Windows libraries before importing any PyQt6 module.
+prepare_qt_runtime()
+
+from PyQt6.QtWidgets import QApplication  # noqa: E402
+
+from ui.main_window import MainWindow  # noqa: E402
+
+
+def run() -> int:
+    """Initialize infrastructure and start the desktop application."""
+    configure_logging()
+    logger = logging.getLogger(__name__)
+    database = DatabaseManager(settings.database_path)
+
+    try:
+        database.initialize()
+
+        app = QApplication(sys.argv)
+        app.setApplicationName(settings.app_name)
+        app.setApplicationVersion(settings.app_version)
+
+        window = MainWindow()
+        window.show()
+        logger.info("%s started", settings.app_name)
+        return app.exec()
+    except Exception:
+        logger.exception("Application failed to start")
+        return 1
+    finally:
+        database.close()
+
+
+if __name__ == "__main__":
+    raise SystemExit(run())
