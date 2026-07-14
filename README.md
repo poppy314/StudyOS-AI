@@ -1,5 +1,7 @@
 # StudyOS AI
 
+> Sprint 8 adds the provider-neutral Learning Planner, offline rule planning, and plan-to-task workflow without changing schema version 5.
+
 > Current release: Sprint 7 (Task Management, Dashboard 2.0, and Growth System), schema version 5.
 
 StudyOS AI 是一个供个人使用的桌面学习操作系统，目标是帮助用户管理长期学习目标，并逐步提供 AI 每日计划、智能词汇复习、学习资料管理、语言训练和成长统计能力。

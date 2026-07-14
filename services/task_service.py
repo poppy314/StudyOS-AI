@@ -88,6 +88,16 @@ class TaskService:
         ).fetchall()
         return [Task.from_row(row) for row in rows]
 
+    def list_pending_tasks(self) -> list[Task]:
+        rows = self.database.connect().execute(
+            """
+            SELECT * FROM tasks
+            WHERE status = 'pending'
+            ORDER BY date, priority DESC, id
+            """
+        ).fetchall()
+        return [Task.from_row(row) for row in rows]
+
     def complete_task(self, task_id: int) -> Task:
         with self.database.transaction() as connection:
             cursor = connection.execute(

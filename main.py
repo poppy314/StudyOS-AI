@@ -10,6 +10,9 @@ from config.qt_runtime import prepare_qt_runtime
 from config.settings import settings
 from database.db import DatabaseManager
 from services.growth_service import GrowthService
+from services.ai.mock_provider import MockAIProvider
+from services.learning_context_service import LearningContextService
+from services.planner_service import PlannerService
 from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
@@ -44,6 +47,15 @@ def run() -> int:
         statistics_service = StatisticsService(database)
         task_service = TaskService(database)
         growth_service = GrowthService(statistics_service, task_service)
+        context_service = LearningContextService(
+            study_service,
+            vocabulary_service,
+            task_service,
+            statistics_service,
+        )
+        planner_service = PlannerService(
+            context_service, MockAIProvider(), task_service
+        )
         window = MainWindow(
             study_service,
             vocabulary_service,
@@ -51,6 +63,7 @@ def run() -> int:
             growth_service,
             statistics_service,
             task_service,
+            planner_service,
         )
         if window.startup_cancelled:
             logger.info("First-run setup was cancelled")

@@ -1,0 +1,32 @@
+"""Stable contract implemented by every future AI provider."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from dataclasses import asdict, dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from services.learning_context_service import LearningContext
+
+
+@dataclass(frozen=True, slots=True)
+class PlanItem:
+    """One provider-generated, task-ready learning activity."""
+
+    title: str
+    subject: str
+    duration_minutes: int
+    priority: str = "medium"
+    description: str = ""
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+class AIProvider(ABC):
+    """The only supported entry point for generated learning plans."""
+
+    @abstractmethod
+    def generate_plan(self, context: "LearningContext") -> list[PlanItem]:
+        """Return a structured daily plan for the supplied context."""

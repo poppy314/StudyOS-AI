@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 
 from config.settings import AppSettings, settings
 from services.growth_service import GrowthService
+from services.planner_service import PlannerService
 from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
@@ -24,6 +25,7 @@ from services.vocabulary_service import VocabularyService
 from ui.dashboard_page import DashboardPage
 from ui.goals_page import GoalsPage
 from ui.onboarding_dialog import OnboardingDialog
+from ui.planner_page import PlannerPage
 from ui.study_room_page import StudyRoomPage
 from ui.statistics_page import StatisticsPage
 from ui.vocabulary_page import VocabularyPage
@@ -34,6 +36,7 @@ class MainWindow(QMainWindow):
 
     NAVIGATION_ITEMS = (
         "Dashboard",
+        "Planner",
         "Goals",
         "Vocabulary",
         "Study Room",
@@ -49,6 +52,7 @@ class MainWindow(QMainWindow):
         growth_service: GrowthService,
         statistics_service: StatisticsService,
         task_service: TaskService,
+        planner_service: PlannerService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
@@ -58,6 +62,7 @@ class MainWindow(QMainWindow):
         self.growth_service = growth_service
         self.statistics_service = statistics_service
         self.task_service = task_service
+        self.planner_service = planner_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -86,12 +91,15 @@ class MainWindow(QMainWindow):
         self.dashboard_page = DashboardPage(
             self.study_service, self.growth_service, self.task_service
         )
+        self.planner_page = PlannerPage(self.planner_service)
         self.goals_page = GoalsPage(self.study_service)
         self.vocabulary_page = VocabularyPage(self.vocabulary_service)
         self.study_room_page = StudyRoomPage(self.study_room_service)
         self.statistics_page = StatisticsPage(self.statistics_service)
         self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
+        self.planner_page.tasks_created.connect(self.dashboard_page.refresh)
         self.pages.addWidget(self.dashboard_page)
+        self.pages.addWidget(self.planner_page)
         self.pages.addWidget(self.goals_page)
         self.pages.addWidget(self.vocabulary_page)
         self.pages.addWidget(self.study_room_page)
@@ -121,6 +129,7 @@ class MainWindow(QMainWindow):
             button.setObjectName("navButton")
             implemented_pages = (
                 "Dashboard",
+                "Planner",
                 "Goals",
                 "Vocabulary",
                 "Study Room",
@@ -142,10 +151,11 @@ class MainWindow(QMainWindow):
     def _show_page(self, name: str) -> None:
         page_indexes = {
             "Dashboard": 0,
-            "Goals": 1,
-            "Vocabulary": 2,
-            "Study Room": 3,
-            "Statistics": 4,
+            "Planner": 1,
+            "Goals": 2,
+            "Vocabulary": 3,
+            "Study Room": 4,
+            "Statistics": 5,
         }
         if name not in page_indexes:
             return
@@ -155,6 +165,8 @@ class MainWindow(QMainWindow):
                 button.setChecked(button_name == name)
         if name == "Dashboard":
             self.dashboard_page.refresh()
+        elif name == "Planner":
+            self.planner_page.refresh()
         elif name == "Goals":
             self.goals_page.refresh()
         elif name == "Vocabulary":
@@ -190,7 +202,8 @@ class MainWindow(QMainWindow):
             #navButton:disabled { color: #556176; }
             #pageTitle { font-size: 25px; font-weight: 700; }
             #sectionTitle { font-size: 18px; font-weight: 600; }
-            #statCard, #goalCard, #activityCard, #growthCard, #progressCard {
+            #statCard, #goalCard, #activityCard, #growthCard, #progressCard,
+            #plannerCard {
                 background: white; border: 1px solid #e5e9f2; border-radius: 10px;
             }
             #statValue { font-size: 25px; font-weight: 700; color: #4f6df5; }
@@ -198,6 +211,7 @@ class MainWindow(QMainWindow):
             #growthCard { background: #eef2ff; border-color: #dce4ff; }
             #growthLevel { font-size: 20px; font-weight: 700; color: #304ac2; }
             #activityDate { color: #4f6df5; font-weight: 600; min-width: 45px; }
+            #plannerPriority { color: #d97706; font-weight: 600; }
             #goalTitle { font-weight: 600; }
             #reviewCard {
                 background: white; border: 1px solid #e5e9f2; border-radius: 12px;
