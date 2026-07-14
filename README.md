@@ -78,10 +78,10 @@ API Key 只从环境变量读取，不会写入数据库、设置文件、日志
 .\build_release.ps1
 ```
 
-输出文件：
+输出为包含 Qt plugins 的 one-folder 发布目录：
 
 ```text
-dist\StudyOS-AI.exe
+dist\StudyOS-AI\StudyOS-AI.exe
 ```
 
 只在已经完成测试时跳过测试：

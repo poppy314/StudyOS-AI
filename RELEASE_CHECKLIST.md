@@ -5,7 +5,8 @@
 - [ ] Install dependencies from `requirements.txt`
 - [ ] Run `python -m pytest`
 - [ ] Build with `./build_release.ps1`
-- [ ] Confirm `dist/StudyOS-AI.exe` starts on Windows
+- [ ] Confirm `dist/StudyOS-AI/StudyOS-AI.exe` starts on Windows
+- [ ] Confirm `_internal/PyQt6/Qt6/plugins/platforms/qwindows.dll` exists
 
 ## Manual smoke test
 
@@ -21,4 +22,4 @@
 
 - [ ] Remove test databases and private API environment variables
 - [ ] Record the Git commit and test count
-- [ ] Zip `StudyOS-AI.exe`, `README.md`, and this checklist
+- [ ] Zip the complete `dist/StudyOS-AI` folder, `README.md`, and this checklist

@@ -15,9 +15,18 @@ def test_pyinstaller_and_release_outputs_are_declared() -> None:
     spec = (PROJECT_ROOT / "StudyOS-AI.spec").read_text(encoding="utf-8")
     gitignore = (PROJECT_ROOT / ".gitignore").read_text(encoding="utf-8")
     assert "pyinstaller>=6.0,<7.0" in requirements.lower()
-    assert 'name="StudyOS-AI"' in spec
+    assert "name='StudyOS-AI'" in spec or 'name="StudyOS-AI"' in spec
     assert "console=False" in spec
+    assert "collect_all('PyQt6')" in spec
+    assert "COLLECT(" in spec
     assert "dist/" in gitignore and "build/" in gitignore
+
+
+def test_release_script_collects_qt_plugins_in_one_folder() -> None:
+    script = (PROJECT_ROOT / "build_release.ps1").read_text(encoding="utf-8")
+    assert '--collect-all "PyQt6"' in script
+    assert '--windowed' in script
+    assert "dist\\StudyOS-AI\\StudyOS-AI.exe" in script
 
 
 def test_development_data_paths_remain_inside_project() -> None:

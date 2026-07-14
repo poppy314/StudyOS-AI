@@ -16,6 +16,10 @@ if (-not $SkipTests) {
     $env:QT_QPA_PLATFORM = "offscreen"
     & $Python -m pytest -q
 }
-& $Python -m PyInstaller --noconfirm --clean "StudyOS-AI.spec"
+& $Python -m PyInstaller --noconfirm --clean `
+    --name "StudyOS-AI" `
+    --windowed `
+    --collect-all "PyQt6" `
+    "main.py"
 
-Write-Host "Release executable: $ProjectRoot\dist\StudyOS-AI.exe"
+Write-Host "Release executable: $ProjectRoot\dist\StudyOS-AI\StudyOS-AI.exe"
