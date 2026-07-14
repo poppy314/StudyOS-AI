@@ -10,6 +10,7 @@ from typing import Iterator
 
 from database.models import (
     CURRENT_SCHEMA_VERSION,
+    DAILY_PLANS_TABLE_SQL,
     GOALS_TABLE_SQL,
     SCHEMA_METADATA_TABLE_SQL,
     STUDY_MATERIALS_TABLE_SQL,
@@ -50,11 +51,37 @@ class DatabaseManager:
             connection.execute(STUDY_MATERIALS_TABLE_SQL)
             connection.execute(STUDY_SESSIONS_TABLE_SQL)
             connection.execute(TASKS_TABLE_SQL)
+            self._add_column_if_missing(
+                connection,
+                "tasks",
+                "completion_note",
+                "TEXT NOT NULL DEFAULT ''",
+            )
+            self._add_column_if_missing(
+                connection, "tasks", "completed_time", "TEXT"
+            )
+            connection.execute(DAILY_PLANS_TABLE_SQL)
             connection.execute(
                 "INSERT OR IGNORE INTO schema_metadata (version) VALUES (?)",
                 (CURRENT_SCHEMA_VERSION,),
             )
         logger.info("Database initialized at schema version %s", CURRENT_SCHEMA_VERSION)
+
+    @staticmethod
+    def _add_column_if_missing(
+        connection: sqlite3.Connection,
+        table: str,
+        column: str,
+        definition: str,
+    ) -> None:
+        columns = {
+            row["name"]
+            for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+        }
+        if column not in columns:
+            connection.execute(
+                f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
+            )
 
     @contextmanager
     def transaction(self) -> Iterator[sqlite3.Connection]:

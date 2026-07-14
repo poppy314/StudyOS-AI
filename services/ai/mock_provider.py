@@ -6,6 +6,8 @@ from services.rule_planner import RulePlanner
 
 
 class MockAIProvider(AIProvider):
+    source = "rule"
+
     def __init__(self, planner: RulePlanner | None = None) -> None:
         self.planner = planner or RulePlanner()
 

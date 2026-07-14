@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from services.learning_context_service import LearningContext
@@ -27,6 +27,8 @@ class PlanItem:
 class AIProvider(ABC):
     """The only supported entry point for generated learning plans."""
 
+    source = "ai"
+
     @abstractmethod
-    def generate_plan(self, context: "LearningContext") -> list[PlanItem]:
+    def generate_plan(self, context: "LearningContext") -> Any:
         """Return a structured daily plan for the supplied context."""

@@ -1,5 +1,7 @@
 # StudyOS AI
 
+> Sprint 9 adds task feedback, editable plans, plan history, response validation, and schema version 6.
+
 > Sprint 8 adds the provider-neutral Learning Planner, offline rule planning, and plan-to-task workflow without changing schema version 5.
 
 > Current release: Sprint 7 (Task Management, Dashboard 2.0, and Growth System), schema version 5.

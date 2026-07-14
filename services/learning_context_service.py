@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import datetime
@@ -23,6 +25,10 @@ class LearningContext:
     english_words: int
     spanish_words: int
     recent_study_hours: float
+    completion_rate: float
+    overdue_tasks_count: int
+    average_daily_minutes: float
+    preferred_subject: str | None
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -59,4 +65,42 @@ class LearningContextService:
             english_words=self.statistics.get_words_count_by_language("English"),
             spanish_words=self.statistics.get_words_count_by_language("Spanish"),
             recent_study_hours=round(recent_seconds / 3600, 2),
+            completion_rate=self.tasks.get_recent_completion_rate(7),
+            overdue_tasks_count=self.tasks.get_overdue_tasks_count(),
+            average_daily_minutes=round(recent_seconds / 7 / 60, 2),
+            preferred_subject=self._get_preferred_subject(),
+        )
+
+    def _get_preferred_subject(self) -> str | None:
+        rows = self.statistics.database.connect().execute(
+            "SELECT content FROM daily_plans WHERE accepted = 1"
+        ).fetchall()
+        modifications: Counter[str] = Counter()
+        for row in rows:
+            try:
+                content = json.loads(row["content"])
+                generated = content.get("generated") or []
+                final = content.get("final") or []
+                subjects = {
+                    str(item.get("subject"))
+                    for item in generated + final
+                    if isinstance(item, dict) and item.get("subject")
+                }
+                for subject in subjects:
+                    before = self._subject_items(generated, subject)
+                    after = self._subject_items(final, subject)
+                    if before != after:
+                        modifications[subject] += 1
+            except (AttributeError, TypeError, ValueError, json.JSONDecodeError):
+                continue
+        if not modifications:
+            return None
+        return sorted(modifications, key=lambda item: (-modifications[item], item))[0]
+
+    @staticmethod
+    def _subject_items(items: list[object], subject: str) -> list[str]:
+        return sorted(
+            json.dumps(item, sort_keys=True, ensure_ascii=False)
+            for item in items
+            if isinstance(item, dict) and item.get("subject") == subject
         )

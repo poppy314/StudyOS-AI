@@ -28,6 +28,7 @@ from ui.onboarding_dialog import OnboardingDialog
 from ui.planner_page import PlannerPage
 from ui.study_room_page import StudyRoomPage
 from ui.statistics_page import StatisticsPage
+from ui.tasks_page import TasksPage
 from ui.vocabulary_page import VocabularyPage
 
 
@@ -37,6 +38,7 @@ class MainWindow(QMainWindow):
     NAVIGATION_ITEMS = (
         "Dashboard",
         "Planner",
+        "Tasks",
         "Goals",
         "Vocabulary",
         "Study Room",
@@ -92,14 +94,17 @@ class MainWindow(QMainWindow):
             self.study_service, self.growth_service, self.task_service
         )
         self.planner_page = PlannerPage(self.planner_service)
+        self.tasks_page = TasksPage(self.task_service)
         self.goals_page = GoalsPage(self.study_service)
         self.vocabulary_page = VocabularyPage(self.vocabulary_service)
         self.study_room_page = StudyRoomPage(self.study_room_service)
         self.statistics_page = StatisticsPage(self.statistics_service)
         self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
         self.planner_page.tasks_created.connect(self.dashboard_page.refresh)
+        self.tasks_page.tasks_changed.connect(self.dashboard_page.refresh)
         self.pages.addWidget(self.dashboard_page)
         self.pages.addWidget(self.planner_page)
+        self.pages.addWidget(self.tasks_page)
         self.pages.addWidget(self.goals_page)
         self.pages.addWidget(self.vocabulary_page)
         self.pages.addWidget(self.study_room_page)
@@ -130,6 +135,7 @@ class MainWindow(QMainWindow):
             implemented_pages = (
                 "Dashboard",
                 "Planner",
+                "Tasks",
                 "Goals",
                 "Vocabulary",
                 "Study Room",
@@ -152,10 +158,11 @@ class MainWindow(QMainWindow):
         page_indexes = {
             "Dashboard": 0,
             "Planner": 1,
-            "Goals": 2,
-            "Vocabulary": 3,
-            "Study Room": 4,
-            "Statistics": 5,
+            "Tasks": 2,
+            "Goals": 3,
+            "Vocabulary": 4,
+            "Study Room": 5,
+            "Statistics": 6,
         }
         if name not in page_indexes:
             return
@@ -167,6 +174,8 @@ class MainWindow(QMainWindow):
             self.dashboard_page.refresh()
         elif name == "Planner":
             self.planner_page.refresh()
+        elif name == "Tasks":
+            self.tasks_page.refresh()
         elif name == "Goals":
             self.goals_page.refresh()
         elif name == "Vocabulary":

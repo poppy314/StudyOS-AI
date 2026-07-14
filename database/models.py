@@ -10,7 +10,7 @@ from datetime import date, datetime
 from sqlite3 import Row
 
 
-CURRENT_SCHEMA_VERSION = 5
+CURRENT_SCHEMA_VERSION = 6
 
 SCHEMA_METADATA_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS schema_metadata (
@@ -91,7 +91,20 @@ CREATE TABLE IF NOT EXISTS tasks (
         CHECK (status IN ('pending', 'completed')),
     priority INTEGER NOT NULL DEFAULT 2 CHECK (priority BETWEEN 1 AND 3),
     xp_reward INTEGER NOT NULL DEFAULT 10 CHECK (xp_reward >= 0),
-    created_time TEXT NOT NULL
+    created_time TEXT NOT NULL,
+    completion_note TEXT NOT NULL DEFAULT '',
+    completed_time TEXT
+)
+"""
+
+DAILY_PLANS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS daily_plans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL,
+    content TEXT NOT NULL,
+    source TEXT NOT NULL CHECK (source IN ('rule', 'ai')),
+    created_time TEXT NOT NULL,
+    accepted INTEGER NOT NULL DEFAULT 0 CHECK (accepted IN (0, 1))
 )
 """
 
@@ -240,9 +253,12 @@ class Task:
     priority: int
     xp_reward: int
     created_time: datetime
+    completion_note: str
+    completed_time: datetime | None
 
     @classmethod
     def from_row(cls, row: Row) -> "Task":
+        completed_time = row["completed_time"]
         return cls(
             id=row["id"],
             title=row["title"],
@@ -254,4 +270,31 @@ class Task:
             priority=row["priority"],
             xp_reward=row["xp_reward"],
             created_time=datetime.fromisoformat(row["created_time"]),
+            completion_note=row["completion_note"],
+            completed_time=(
+                datetime.fromisoformat(completed_time) if completed_time else None
+            ),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class DailyPlan:
+    """A generated plan and its acceptance state."""
+
+    id: int
+    date: date
+    content: str
+    source: str
+    created_time: datetime
+    accepted: bool
+
+    @classmethod
+    def from_row(cls, row: Row) -> "DailyPlan":
+        return cls(
+            id=row["id"],
+            date=date.fromisoformat(row["date"]),
+            content=row["content"],
+            source=row["source"],
+            created_time=datetime.fromisoformat(row["created_time"]),
+            accepted=bool(row["accepted"]),
         )
