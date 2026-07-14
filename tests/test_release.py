@@ -10,6 +10,18 @@ def test_release_metadata_and_build_files() -> None:
     assert (PROJECT_ROOT / "RELEASE_CHECKLIST.md").is_file()
 
 
+def test_open_source_governance_files_are_present() -> None:
+    expected = (
+        "LICENSE", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
+        ".github/workflows/tests.yml",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+        ".github/ISSUE_TEMPLATE/feature_request.yml",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+    )
+    assert all((PROJECT_ROOT / path).is_file() for path in expected)
+    assert "Apache License" in (PROJECT_ROOT / "LICENSE").read_text(encoding="utf-8")
+
+
 def test_pyinstaller_and_release_outputs_are_declared() -> None:
     requirements = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
     spec = (PROJECT_ROOT / "StudyOS-AI.spec").read_text(encoding="utf-8")

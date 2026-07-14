@@ -8,6 +8,12 @@ StudyOS AI 是一个个人桌面学习操作系统，用于管理长期目标、
 
 支持平台：Windows（Python 3.10+）
 
+[![Tests](https://github.com/poppy314/StudyOS-AI/actions/workflows/tests.yml/badge.svg)](https://github.com/poppy314/StudyOS-AI/actions/workflows/tests.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+本项目采用 [Apache License 2.0](LICENSE) 开源。欢迎阅读
+[贡献指南](CONTRIBUTING.md)并通过 Issue 或 Pull Request 参与维护。
+
 ## Release 1.0 功能
 
 - 首次启动引导和个人学习画像
