@@ -1,38 +1,27 @@
 # StudyOS AI
 
-> Sprint 10 adds an optional OpenAI Provider, resilient local fallback, and Study Room material intelligence. Database schema remains version 6.
+StudyOS AI 是一个个人桌面学习操作系统，用于管理长期目标、每日任务、词汇复习、学习材料、学习时间和成长统计。Release 1.0 默认完全离线运行，也可以通过可替换的 Provider 接入 OpenAI。
 
-AI defaults to the offline Mock Provider. To enable OpenAI for a PowerShell session:
+当前版本：**1.0.0**
 
-```powershell
-$env:STUDYOS_AI_PROVIDER="openai"
-$env:STUDYOS_AI_MODEL="gpt-5.4-mini"
-$env:STUDYOS_AI_API_KEY="your-api-key"
-$env:STUDYOS_AI_TIMEOUT="20"
-$env:STUDYOS_AI_MAX_RETRIES="2"
-python main.py
-```
+数据库 Schema：**v7**
 
-The API key is read only from the environment and is never stored by StudyOS AI.
+支持平台：Windows（Python 3.10+）
 
-> Sprint 9 adds task feedback, editable plans, plan history, response validation, and schema version 6.
+## Release 1.0 功能
 
-> Sprint 8 adds the provider-neutral Learning Planner, offline rule planning, and plan-to-task workflow without changing schema version 5.
+- 首次启动引导和个人学习画像
+- Dashboard、目标与任务管理
+- English/Spanish 词库、CSV 导入和间隔复习
+- TXT/Markdown Study Room、TTS 和学习 Session
+- 本地规则 Planner、计划历史和任务反馈闭环
+- 可选 OpenAI Provider，失败时自动切换离线模式
+- 材料分析、推荐任务、Statistics 和 XP 等级系统
+- 设置中心、Markdown 成长报告
+- SQLite 备份与恢复、JSON/CSV 数据导出
+- 一键生成本地 Demo 数据
 
-> Current release: Sprint 7 (Task Management, Dashboard 2.0, and Growth System), schema version 5.
-
-StudyOS AI 是一个供个人使用的桌面学习操作系统，目标是帮助用户管理长期学习目标，并逐步提供 AI 每日计划、智能词汇复习、学习资料管理、语言训练和成长统计能力。
-
-当前版本已完成 **Sprint 6**，包含用户与目标管理、词汇复习、Study Room、Dashboard 2.0，以及 Statistics 1.0。AI 功能尚未接入。
-
-## 环境要求
-
-- Python 3.10+
-- Windows、macOS 或 Linux 桌面环境
-
-## 安装与运行
-
-以下示例使用 Windows PowerShell：
+## 开发环境运行
 
 ```powershell
 cd "D:\01_Projects\StudyOS AI\StudyOS-AI"
@@ -42,67 +31,94 @@ python -m pip install -r requirements.txt
 python main.py
 ```
 
-程序首次启动会自动创建：
-
-- `studyos.db`：本地 SQLite 数据库
-- `logs/studyos.log`：滚动日志文件
-
-## 运行测试
+运行测试：
 
 ```powershell
 python -m pytest
 ```
 
+## OpenAI 配置
+
+默认 Provider 为 Mock，不需要网络或 API Key。当前 PowerShell 会话可这样启用 OpenAI：
+
+```powershell
+$env:STUDYOS_AI_PROVIDER="openai"
+$env:STUDYOS_AI_MODEL="gpt-5.4-mini"
+$env:STUDYOS_AI_API_KEY="your-api-key"
+python main.py
+```
+
+API Key 只从环境变量读取，不会写入数据库、设置文件、日志或导出数据。Settings 中保存的 Provider 偏好在下次启动生效，环境变量优先级更高。
+
+## Backup、Restore 与 Export
+
+在 **Settings → Data & Release Tools** 中可以：
+
+- 创建经过 SQLite 完整性检查的 `.db` 备份。
+- 恢复备份；覆盖前自动生成当前数据库的安全备份。
+- 导出一个包含全部用户表的 UTF-8 JSON 文件。
+- 将每张用户数据表导出为独立 UTF-8 CSV 文件。
+- 为全新学习空间加载 Release 1.0 Demo 数据。
+
+开发模式的数据位于项目目录。打包后的应用数据位于：
+
+```text
+%LOCALAPPDATA%\StudyOS AI\
+├── studyos.db
+├── logs\
+├── backups\
+└── exports\
+```
+
+## PyInstaller 打包
+
+推荐使用提供的发布脚本，它会安装依赖、运行完整测试并生成单文件 Windows GUI 程序：
+
+```powershell
+.\build_release.ps1
+```
+
+输出文件：
+
+```text
+dist\StudyOS-AI.exe
+```
+
+只在已经完成测试时跳过测试：
+
+```powershell
+.\build_release.ps1 -SkipTests
+```
+
+正式发布前按 [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) 完成人工冒烟检查。
+
 ## 项目结构
 
 ```text
 StudyOS-AI/
-├── main.py                 # 应用入口与生命周期管理
-├── requirements.txt        # Python 依赖
-├── README.md               # 项目说明
-├── config/                 # 应用设置和日志配置
-├── database/               # SQLite 连接和基础模型
-├── ui/                     # Dashboard、Goals、Vocabulary、Study Room
-├── services/               # 用户、目标、词库、材料与 Session 服务
-├── modules/                # 纯业务算法（含 spaced repetition）
+├── main.py                 # 应用组装与生命周期
+├── StudyOS-AI.spec         # PyInstaller 配置
+├── build_release.ps1       # Release 构建脚本
+├── config/                 # 运行时、日志与 AI 配置
+├── database/               # SQLite 连接、模型和迁移
+├── services/               # 业务、AI、备份、导出和报告服务
+├── modules/                # 间隔复习等独立算法
+├── ui/                     # PyQt6 页面与组件
 ├── resources/              # 静态资源
-├── tests/                  # 自动化测试
-└── logs/                   # 运行日志
+└── tests/                  # 自动化和发布回归测试
 ```
 
-## 架构约定
+## 数据安全
 
-- `main.py` 只负责组合基础设施和启动 GUI。
-- 配置、数据库、界面、应用服务和业务模块相互分离。
-- SQLite 由 `DatabaseManager` 统一管理连接与事务。
-- 日志同时输出到控制台和滚动文件。
-- 后续耗时的 AI、TTS 和资料处理任务应在 Qt 工作线程中执行，避免阻塞界面。
+- 所有个人学习数据默认只保存在本机 SQLite。
+- 恢复前校验 SQLite 完整性和 StudyOS 核心表。
+- 恢复数据库前自动备份现有数据。
+- 导出可能包含个人学习内容，分享前请自行检查。
+- 项目不会把 API Key 写入任何持久化文件。
 
-## 当前功能
+## 后续方向
 
-1. 首次运行创建用户资料，设置用户名和每日学习时间。
-2. 默认创建 AI Project、English Speaking、Spanish Learning 和 Career Preparation 四个目标。
-3. Dashboard 显示用户名、学习天数、每日学习时长和目标进度。
-4. Goals 页面支持新增目标和更新完成进度。
-5. 左侧导航已实现 Vocabulary，并预留 Study Room、Projects 和 Statistics。
-6. CSV 导入 English/Spanish 词库并自动过滤重复单词。
-7. 卡片式今日复习，支持 Forgot、Vague、Mastered 三种反馈。
-8. 简化 SM-2 算法自动维护复习次数、难度因子、间隔及下次复习时间。
-9. 导入 TXT/Markdown 学习资料，并在应用内阅读。
-10. 选中英文或西班牙语单词，填写释义和例句后加入现有词库。
-11. 使用系统 TTS 朗读当前材料。
-12. 开始/结束学习 Session，记录材料、起止时间和学习时长。
-13. Dashboard 联动今日/近 7 天学习、双语词库、复习、目标和 streak 数据。
-14. 根据学习分钟、词汇复习和目标完成度动态计算 XP 与五级成长等级。
-15. 显示最近学习活动和 matplotlib 七天学习趋势图。
-16. Statistics 页面支持最近 7/30 天学习趋势与日期范围统计。
-17. 展示词汇状态、复习次数、目标完成分析和学习类型占比。
-
-## 下一步建议
-
-1. 将目标、词汇复习和学习时长汇总到统一日历。
-2. 建立正式的数据库迁移执行器。
-3. 增加成就徽章和阶段里程碑。
-4. 增加 Statistics 自定义日期选择和数据导出。
-
-AI 计划、词汇系统、PDF/TXT 管理、TTS、口语训练和大创项目空间建议在后续 Sprint 分阶段实现。
+- 安装器与数字签名
+- 自动更新和版本化迁移执行器
+- 加密备份
+- PDF 学习资料与更完整的可访问性支持

@@ -28,6 +28,7 @@ class MaterialAIService:
         self.provider = provider
         self.tasks = task_service
         self.response_parser = response_parser or PlanResponseParser()
+        self.last_fallback_used = False
 
     def analyze_material(self, material_id: int) -> MaterialInsight:
         material = self.study_room.get_material(material_id)
@@ -35,8 +36,14 @@ class MaterialAIService:
         try:
             response = self.provider.analyze_material(material.content)
         except Exception:
+            self.last_fallback_used = True
             return fallback()
-        return self.response_parser.parse_material_analysis(response, fallback)
+        result = self.response_parser.parse_material_analysis(response, fallback)
+        self.last_fallback_used = bool(
+            getattr(self.response_parser, "used_fallback", False)
+            or getattr(self.provider, "fallback_used", False)
+        )
+        return result
 
     def create_recommended_tasks(
         self,

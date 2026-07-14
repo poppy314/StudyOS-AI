@@ -175,8 +175,8 @@ class StudyRoomPage(QWidget):
         material_id = self.current_material.id
         self._insight_material_id = material_id
         self.ai_analysis_button.setEnabled(False)
-        self.ai_analysis_button.setText("Analyzing...")
-        self.analysis_status_label.setText("Analyzing material locally or via provider...")
+        self.ai_analysis_button.setText("Loading...")
+        self.analysis_status_label.setText("Loading...")
 
         thread = QThread(self)
         worker = MaterialAnalysisWorker(self.material_ai_service, material_id)
@@ -195,7 +195,11 @@ class StudyRoomPage(QWidget):
         thread.start()
 
     def _show_material_insight(self, insight: MaterialInsight) -> None:
-        self.analysis_status_label.setText("Material analysis complete.")
+        self.analysis_status_label.setText(
+            "AI unavailable, switched to offline mode"
+            if self.material_ai_service.last_fallback_used
+            else "Material analysis complete."
+        )
         dialog = MaterialInsightDialog(insight, self)
         dialog.add_tasks_requested.connect(
             lambda: self._create_recommended_tasks(insight)

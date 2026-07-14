@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
+    QComboBox,
     QFormLayout,
     QLabel,
     QLineEdit,
@@ -48,10 +49,20 @@ class OnboardingDialog(QDialog):
         self.goals_input.setPlaceholderText("One goal per line")
         self.goals_input.setMinimumHeight(130)
 
+        self.english_level_input = QComboBox()
+        self.english_level_input.addItems(StudyService.LANGUAGE_LEVELS)
+        self.spanish_level_input = QComboBox()
+        self.spanish_level_input.addItems(StudyService.LANGUAGE_LEVELS)
+        self.primary_focus_input = QComboBox()
+        self.primary_focus_input.addItems(StudyService.PRIMARY_FOCUSES)
+
         form = QFormLayout()
         form.addRow("User name", self.name_input)
         form.addRow("Daily learning time", self.daily_hours_input)
-        form.addRow("Summer goals", self.goals_input)
+        form.addRow("Long-term goals", self.goals_input)
+        form.addRow("English level", self.english_level_input)
+        form.addRow("Spanish level", self.spanish_level_input)
+        form.addRow("Primary learning focus", self.primary_focus_input)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
@@ -75,6 +86,9 @@ class OnboardingDialog(QDialog):
                 name=self.name_input.text(),
                 daily_hours=self.daily_hours_input.value(),
                 goal_titles=goal_titles,
+                english_level=self.english_level_input.currentText(),
+                spanish_level=self.spanish_level_input.currentText(),
+                primary_focus=self.primary_focus_input.currentText(),
             )
         except ValueError as error:
             QMessageBox.warning(self, "Cannot save profile", str(error))

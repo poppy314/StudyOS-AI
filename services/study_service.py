@@ -21,12 +21,20 @@ DEFAULT_GOAL_TITLES = (
 class StudyService:
     """Coordinate user-profile and goal persistence for the desktop UI."""
 
+    LANGUAGE_LEVELS = ("Beginner", "Intermediate", "Advanced")
+    PRIMARY_FOCUSES = (
+        "AI Development",
+        "Language Learning",
+        "Career Preparation",
+    )
+    LEARNING_STYLES = ("Balanced", "Reading", "Practice")
+
     def __init__(self, database: DatabaseManager) -> None:
         self.database = database
 
     def get_user(self) -> UserProfile | None:
         row = self.database.connect().execute(
-            "SELECT id, name, start_date, daily_hours FROM user_profile WHERE id = 1"
+            "SELECT * FROM user_profile WHERE id = 1"
         ).fetchone()
         return UserProfile.from_row(row) if row else None
 
@@ -35,18 +43,30 @@ class StudyService:
         name: str,
         daily_hours: float,
         start_date: date | None = None,
+        english_level: str = "Beginner",
+        spanish_level: str = "Beginner",
+        primary_focus: str = "AI Development",
+        learning_style: str = "Balanced",
     ) -> UserProfile:
         clean_name = self._validate_user(name, daily_hours)
+        self._validate_profile_options(
+            english_level, spanish_level, primary_focus, learning_style
+        )
         actual_start_date = start_date or date.today()
 
         try:
             with self.database.transaction() as connection:
                 connection.execute(
                     """
-                    INSERT INTO user_profile (id, name, start_date, daily_hours)
-                    VALUES (1, ?, ?, ?)
+                    INSERT INTO user_profile
+                        (id, name, start_date, daily_hours, english_level,
+                         spanish_level, primary_focus, learning_style)
+                    VALUES (1, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (clean_name, actual_start_date.isoformat(), daily_hours),
+                    (
+                        clean_name, actual_start_date.isoformat(), daily_hours,
+                        english_level, spanish_level, primary_focus, learning_style,
+                    ),
                 )
         except sqlite3.IntegrityError as error:
             raise ValueError("A user profile already exists") from error
@@ -58,12 +78,19 @@ class StudyService:
         name: str,
         daily_hours: float,
         goal_titles: Iterable[str] = DEFAULT_GOAL_TITLES,
+        english_level: str = "Beginner",
+        spanish_level: str = "Beginner",
+        primary_focus: str = "AI Development",
+        learning_style: str = "Balanced",
     ) -> UserProfile:
         """Atomically create the first user and their initial goal list."""
         if self.get_user() is not None:
             raise ValueError("A user profile already exists")
 
         clean_name = self._validate_user(name, daily_hours)
+        self._validate_profile_options(
+            english_level, spanish_level, primary_focus, learning_style
+        )
         clean_titles = [title.strip() for title in goal_titles if title.strip()]
         if not clean_titles:
             raise ValueError("At least one goal is required")
@@ -72,10 +99,15 @@ class StudyService:
         with self.database.transaction() as connection:
             connection.execute(
                 """
-                INSERT INTO user_profile (id, name, start_date, daily_hours)
-                VALUES (1, ?, ?, ?)
+                INSERT INTO user_profile
+                    (id, name, start_date, daily_hours, english_level,
+                     spanish_level, primary_focus, learning_style)
+                VALUES (1, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (clean_name, start_date.isoformat(), daily_hours),
+                (
+                    clean_name, start_date.isoformat(), daily_hours,
+                    english_level, spanish_level, primary_focus, learning_style,
+                ),
             )
             connection.executemany(
                 """
@@ -86,6 +118,37 @@ class StudyService:
                 ((title,) for title in clean_titles),
             )
 
+        return self.get_user()  # type: ignore[return-value]
+
+    def update_user_profile(
+        self,
+        *,
+        name: str,
+        daily_hours: float,
+        english_level: str,
+        spanish_level: str,
+        primary_focus: str,
+        learning_style: str,
+    ) -> UserProfile:
+        clean_name = self._validate_user(name, daily_hours)
+        self._validate_profile_options(
+            english_level, spanish_level, primary_focus, learning_style
+        )
+        with self.database.transaction() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE user_profile
+                SET name = ?, daily_hours = ?, english_level = ?,
+                    spanish_level = ?, primary_focus = ?, learning_style = ?
+                WHERE id = 1
+                """,
+                (
+                    clean_name, daily_hours, english_level, spanish_level,
+                    primary_focus, learning_style,
+                ),
+            )
+            if cursor.rowcount == 0:
+                raise LookupError("User profile does not exist")
         return self.get_user()  # type: ignore[return-value]
 
     def create_goal(
@@ -162,6 +225,23 @@ class StudyService:
         if not 0 < daily_hours <= 24:
             raise ValueError("Daily learning time must be between 0 and 24 hours")
         return clean_name
+
+    @classmethod
+    def _validate_profile_options(
+        cls,
+        english_level: str,
+        spanish_level: str,
+        primary_focus: str,
+        learning_style: str,
+    ) -> None:
+        if english_level not in cls.LANGUAGE_LEVELS:
+            raise ValueError("Invalid English level")
+        if spanish_level not in cls.LANGUAGE_LEVELS:
+            raise ValueError("Invalid Spanish level")
+        if primary_focus not in cls.PRIMARY_FOCUSES:
+            raise ValueError("Invalid primary learning focus")
+        if learning_style not in cls.LEARNING_STYLES:
+            raise ValueError("Invalid learning style")
 
     @staticmethod
     def _validate_progress(progress: int) -> None:

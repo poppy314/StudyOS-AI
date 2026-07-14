@@ -33,6 +33,7 @@ class PlannerService:
         self.response_parser = response_parser or PlanResponseParser()
         self.fallback_planner = fallback_planner or RulePlanner()
         self.last_plan_id: int | None = None
+        self.last_fallback_used = False
 
     def generate_daily_plan(self) -> list[PlanItem]:
         context = self.context_service.build_context()
@@ -40,6 +41,10 @@ class PlannerService:
         plan = self.response_parser.parse(
             raw_response,
             fallback=lambda: self.fallback_planner.generate_plan(context),
+        )
+        self.last_fallback_used = bool(
+            self.response_parser.used_fallback
+            or getattr(self.provider, "fallback_used", False)
         )
         now = self._now_provider()
         content = self._serialize_content(plan)

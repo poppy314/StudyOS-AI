@@ -19,6 +19,9 @@ class PromptBuilder:
             "Return JSON only with a top-level 'plan' array. Each item must contain "
             "title, subject (AI, English, Spanish, or Other), duration_minutes as a "
             "positive integer, priority (low, medium, or high), and description.\n\n"
+            "Adjust future plans according to user behavior. Respect the user's "
+            "learning style, language levels, preferred subject and preferred "
+            "learning time; reduce overload where completion is low.\n\n"
             f"Learning context:\n{context_json}"
         )
 

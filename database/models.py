@@ -10,7 +10,7 @@ from datetime import date, datetime
 from sqlite3 import Row
 
 
-CURRENT_SCHEMA_VERSION = 6
+CURRENT_SCHEMA_VERSION = 7
 
 SCHEMA_METADATA_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS schema_metadata (
@@ -24,7 +24,18 @@ CREATE TABLE IF NOT EXISTS user_profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     name TEXT NOT NULL,
     start_date TEXT NOT NULL,
-    daily_hours REAL NOT NULL CHECK (daily_hours > 0 AND daily_hours <= 24)
+    daily_hours REAL NOT NULL CHECK (daily_hours > 0 AND daily_hours <= 24),
+    english_level TEXT NOT NULL DEFAULT 'Beginner',
+    spanish_level TEXT NOT NULL DEFAULT 'Beginner',
+    primary_focus TEXT NOT NULL DEFAULT 'AI Development',
+    learning_style TEXT NOT NULL DEFAULT 'Balanced'
+)
+"""
+
+APP_SETTINGS_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
 )
 """
 
@@ -125,6 +136,10 @@ class UserProfile:
     name: str
     start_date: date
     daily_hours: float
+    english_level: str
+    spanish_level: str
+    primary_focus: str
+    learning_style: str
 
     @classmethod
     def from_row(cls, row: Row) -> "UserProfile":
@@ -133,6 +148,10 @@ class UserProfile:
             name=row["name"],
             start_date=date.fromisoformat(row["start_date"]),
             daily_hours=row["daily_hours"],
+            english_level=row["english_level"],
+            spanish_level=row["spanish_level"],
+            primary_focus=row["primary_focus"],
+            learning_style=row["learning_style"],
         )
 
 

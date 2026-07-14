@@ -21,6 +21,7 @@ class ResilientAIProvider(AIProvider):
         self.primary = primary
         self.fallback = fallback
         self.last_source = primary.source
+        self.fallback_used = False
 
     def generate_plan(self, context: LearningContext) -> Any:
         return self._call("generate_plan", context)
@@ -32,6 +33,7 @@ class ResilientAIProvider(AIProvider):
         try:
             result = getattr(self.primary, method_name)(argument)
             self.last_source = self.primary.source
+            self.fallback_used = False
             return result
         except Exception as error:
             logger.warning(
@@ -39,4 +41,5 @@ class ResilientAIProvider(AIProvider):
                 type(error).__name__,
             )
             self.last_source = self.fallback.source
+            self.fallback_used = True
             return getattr(self.fallback, method_name)(argument)

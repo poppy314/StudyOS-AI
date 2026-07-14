@@ -117,7 +117,10 @@ class PlannerPage(QWidget):
         self.current_plan = self.planner_service.generate_daily_plan()
         self._render_plan(self.current_plan)
         self.accept_button.setEnabled(bool(self.editors))
-        self.status_label.setText("")
+        self.status_label.setText(
+            "AI unavailable, switched to offline mode"
+            if self.planner_service.last_fallback_used else ""
+        )
 
     def add_plan_item(self) -> None:
         self._add_editor(PlanItem("New learning task", "Other", 30))

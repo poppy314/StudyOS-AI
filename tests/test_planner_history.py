@@ -180,5 +180,5 @@ def test_version_five_database_migrates_repeatably(tmp_path) -> None:
     ).fetchone()[0]
 
     assert {"completion_note", "completed_time"}.issubset(columns)
-    assert version == CURRENT_SCHEMA_VERSION == 6
+    assert version == CURRENT_SCHEMA_VERSION == 7
     database.close()

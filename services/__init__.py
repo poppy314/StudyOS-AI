@@ -1,7 +1,13 @@
 """Application service interfaces and implementations."""
 
 from services.growth_service import DashboardSummary, GrowthLevel, GrowthService
-from services.learning_context_service import LearningContext, LearningContextService
+from services.learning_context_service import (LearningBehavior, LearningContext,
+                                                LearningContextService, UserLearningProfile)
+from services.report_service import ReportService
+from services.settings_service import PersonalSettings, SettingsService
+from services.backup_service import BackupService
+from services.data_export_service import DataExportService
+from services.demo_data_service import DemoDataService
 from services.material_ai_service import MaterialAIService
 from services.planner_service import PlannerService
 from services.rule_planner import RulePlanner
@@ -25,6 +31,14 @@ __all__ = [
     "GrowthService",
     "LearningContext",
     "LearningContextService",
+    "LearningBehavior",
+    "UserLearningProfile",
+    "ReportService",
+    "SettingsService",
+    "PersonalSettings",
+    "BackupService",
+    "DataExportService",
+    "DemoDataService",
     "MaterialAIService",
     "GoalCompletionAnalysis",
     "ImportResult",

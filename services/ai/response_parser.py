@@ -44,9 +44,11 @@ class PlanResponseParser:
         response: Any,
         fallback: Callable[[], MaterialInsight],
     ) -> MaterialInsight:
+        self.used_fallback = False
         try:
             return self.validate_material_analysis(response)
         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            self.used_fallback = True
             return fallback()
 
     def validate_material_analysis(self, response: Any) -> MaterialInsight:

@@ -91,6 +91,34 @@ class StatisticsService:
             """
         )
 
+    def get_active_study_days(self) -> int:
+        return self._integer_scalar(
+            """
+            SELECT COUNT(DISTINCT substr(start_time, 1, 10))
+            FROM study_sessions
+            WHERE end_time IS NOT NULL AND duration_seconds IS NOT NULL
+            """
+        )
+
+    def get_preferred_learning_time(self) -> str | None:
+        rows = self.database.connect().execute(
+            """
+            SELECT CAST(substr(start_time, 12, 2) AS INTEGER) AS hour,
+                   COALESCE(SUM(duration_seconds), 0) AS seconds
+            FROM study_sessions
+            WHERE end_time IS NOT NULL AND duration_seconds IS NOT NULL
+            GROUP BY hour
+            """
+        ).fetchall()
+        if not rows:
+            return None
+        totals = {"Morning": 0, "Afternoon": 0, "Evening": 0}
+        for row in rows:
+            hour = int(row["hour"])
+            bucket = "Morning" if 5 <= hour < 12 else "Afternoon" if hour < 18 else "Evening"
+            totals[bucket] += int(row["seconds"])
+        return max(totals, key=lambda name: (totals[name], name))
+
     def get_daily_study_trend(self, days: int = 7) -> list[StudyTrendPoint]:
         return self._get_study_trend(days)
 

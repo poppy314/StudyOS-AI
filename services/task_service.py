@@ -227,3 +227,24 @@ class TaskService:
             """
         ).fetchone()
         return int(row[0])
+
+    def get_most_completed_subject(self) -> str | None:
+        row = self.database.connect().execute(
+            """
+            SELECT subject, COUNT(*) AS completed_count FROM tasks
+            WHERE status = 'completed'
+            GROUP BY subject ORDER BY completed_count DESC, subject LIMIT 1
+            """
+        ).fetchone()
+        return str(row["subject"]) if row else None
+
+    def get_completed_minutes_by_subject(self) -> dict[str, int]:
+        rows = self.database.connect().execute(
+            """
+            SELECT subject, COALESCE(SUM(duration_minutes), 0) AS minutes
+            FROM tasks WHERE status = 'completed' GROUP BY subject
+            """
+        ).fetchall()
+        result = {subject: 0 for subject in self.SUBJECTS}
+        result.update({str(row["subject"]): int(row["minutes"]) for row in rows})
+        return result

@@ -22,9 +22,13 @@ class AIConfig:
     max_retries: int = DEFAULT_MAX_RETRIES
 
     @classmethod
-    def from_env(cls, environment: Mapping[str, str] | None = None) -> "AIConfig":
+    def from_env(
+        cls,
+        environment: Mapping[str, str] | None = None,
+        default_provider: str = "mock",
+    ) -> "AIConfig":
         values = environment if environment is not None else os.environ
-        provider = values.get("STUDYOS_AI_PROVIDER", "mock").strip().lower()
+        provider = values.get("STUDYOS_AI_PROVIDER", default_provider).strip().lower()
         if provider not in ("mock", "openai"):
             provider = "mock"
         model = values.get("STUDYOS_AI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL

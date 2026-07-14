@@ -24,3 +24,10 @@ logs/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Release builds and local exports
+build/
+dist/
+backups/
+exports/
+*.spec.bak

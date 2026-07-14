@@ -23,6 +23,11 @@ from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
 from services.task_service import TaskService
 from services.vocabulary_service import VocabularyService
+from services.settings_service import SettingsService
+from services.report_service import ReportService
+from services.backup_service import BackupService
+from services.data_export_service import DataExportService
+from services.demo_data_service import DemoDataService
 from ui.dashboard_page import DashboardPage
 from ui.goals_page import GoalsPage
 from ui.onboarding_dialog import OnboardingDialog
@@ -31,6 +36,8 @@ from ui.study_room_page import StudyRoomPage
 from ui.statistics_page import StatisticsPage
 from ui.tasks_page import TasksPage
 from ui.vocabulary_page import VocabularyPage
+from ui.settings_page import SettingsPage
+from ui.report_page import ReportPage
 
 
 class MainWindow(QMainWindow):
@@ -45,6 +52,8 @@ class MainWindow(QMainWindow):
         "Study Room",
         "Projects",
         "Statistics",
+        "Report",
+        "Settings",
     )
 
     def __init__(
@@ -57,6 +66,11 @@ class MainWindow(QMainWindow):
         task_service: TaskService,
         planner_service: PlannerService,
         material_ai_service: MaterialAIService,
+        settings_service: SettingsService,
+        report_service: ReportService,
+        backup_service: BackupService,
+        export_service: DataExportService,
+        demo_service: DemoDataService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
@@ -68,6 +82,11 @@ class MainWindow(QMainWindow):
         self.task_service = task_service
         self.planner_service = planner_service
         self.material_ai_service = material_ai_service
+        self.settings_service = settings_service
+        self.report_service = report_service
+        self.backup_service = backup_service
+        self.export_service = export_service
+        self.demo_service = demo_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -104,11 +123,19 @@ class MainWindow(QMainWindow):
             self.study_room_service, self.material_ai_service
         )
         self.statistics_page = StatisticsPage(self.statistics_service)
+        self.report_page = ReportPage(self.report_service)
+        self.settings_page = SettingsPage(
+            self.settings_service, self.backup_service,
+            self.export_service, self.demo_service,
+        )
         self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
         self.planner_page.tasks_created.connect(self.dashboard_page.refresh)
         self.tasks_page.tasks_changed.connect(self.dashboard_page.refresh)
         self.study_room_page.tasks_created.connect(self.dashboard_page.refresh)
         self.study_room_page.tasks_created.connect(self.tasks_page.refresh)
+        self.settings_page.settings_changed.connect(self.dashboard_page.refresh)
+        self.settings_page.settings_changed.connect(self.report_page.refresh)
+        self.settings_page.data_changed.connect(self._refresh_data_pages)
         self.pages.addWidget(self.dashboard_page)
         self.pages.addWidget(self.planner_page)
         self.pages.addWidget(self.tasks_page)
@@ -116,6 +143,8 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self.vocabulary_page)
         self.pages.addWidget(self.study_room_page)
         self.pages.addWidget(self.statistics_page)
+        self.pages.addWidget(self.report_page)
+        self.pages.addWidget(self.settings_page)
         root_layout.addWidget(self.pages, 1)
 
         self.setCentralWidget(root)
@@ -147,6 +176,8 @@ class MainWindow(QMainWindow):
                 "Vocabulary",
                 "Study Room",
                 "Statistics",
+                "Report",
+                "Settings",
             )
             button.setCheckable(name in implemented_pages)
             button.setEnabled(name in implemented_pages)
@@ -170,6 +201,8 @@ class MainWindow(QMainWindow):
             "Vocabulary": 4,
             "Study Room": 5,
             "Statistics": 6,
+            "Report": 7,
+            "Settings": 8,
         }
         if name not in page_indexes:
             return
@@ -191,6 +224,10 @@ class MainWindow(QMainWindow):
             self.study_room_page.refresh()
         elif name == "Statistics":
             self.statistics_page.refresh()
+        elif name == "Report":
+            self.report_page.refresh()
+        elif name == "Settings":
+            self.settings_page.refresh()
 
     def _run_first_start_setup(self) -> None:
         if self.study_service.get_user() is not None:
@@ -199,8 +236,19 @@ class MainWindow(QMainWindow):
         if dialog.exec() == OnboardingDialog.DialogCode.Accepted:
             self.dashboard_page.refresh()
             self.goals_page.refresh()
+            self.settings_page.refresh()
+            self.report_page.refresh()
         else:
             self.startup_cancelled = True
+
+    def _refresh_data_pages(self) -> None:
+        self.dashboard_page.refresh()
+        self.goals_page.refresh()
+        self.vocabulary_page.refresh()
+        self.tasks_page.refresh()
+        self.study_room_page.refresh()
+        self.statistics_page.refresh()
+        self.report_page.refresh()
 
     def _apply_styles(self) -> None:
         self.setStyleSheet(

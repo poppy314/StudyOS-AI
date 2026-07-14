@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Iterator
 
 from database.models import (
+    APP_SETTINGS_TABLE_SQL,
     CURRENT_SCHEMA_VERSION,
     DAILY_PLANS_TABLE_SQL,
     GOALS_TABLE_SQL,
@@ -46,6 +47,23 @@ class DatabaseManager:
         with self.transaction() as connection:
             connection.execute(SCHEMA_METADATA_TABLE_SQL)
             connection.execute(USER_PROFILE_TABLE_SQL)
+            self._add_column_if_missing(
+                connection, "user_profile", "english_level",
+                "TEXT NOT NULL DEFAULT 'Beginner'",
+            )
+            self._add_column_if_missing(
+                connection, "user_profile", "spanish_level",
+                "TEXT NOT NULL DEFAULT 'Beginner'",
+            )
+            self._add_column_if_missing(
+                connection, "user_profile", "primary_focus",
+                "TEXT NOT NULL DEFAULT 'AI Development'",
+            )
+            self._add_column_if_missing(
+                connection, "user_profile", "learning_style",
+                "TEXT NOT NULL DEFAULT 'Balanced'",
+            )
+            connection.execute(APP_SETTINGS_TABLE_SQL)
             connection.execute(GOALS_TABLE_SQL)
             connection.execute(VOCABULARY_WORDS_TABLE_SQL)
             connection.execute(STUDY_MATERIALS_TABLE_SQL)

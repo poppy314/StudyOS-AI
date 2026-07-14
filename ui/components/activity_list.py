@@ -15,7 +15,7 @@ class ActivityList(QWidget):
     def set_activities(self, activities: list[RecentActivity]) -> None:
         self._clear()
         if not activities:
-            label = QLabel("No learning activity yet.")
+            label = QLabel("Start your first learning session")
             label.setObjectName("mutedText")
             self.items_layout.addWidget(label)
             return
