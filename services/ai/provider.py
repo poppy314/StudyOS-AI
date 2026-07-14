@@ -24,6 +24,21 @@ class PlanItem:
         return asdict(self)
 
 
+@dataclass(frozen=True, slots=True)
+class MaterialInsight:
+    """Validated learning guidance extracted from a study material."""
+
+    title: str
+    summary: str
+    keywords: list[str]
+    difficulty: str
+    learning_steps: list[str]
+    recommended_tasks: list[PlanItem]
+
+    def as_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
 class AIProvider(ABC):
     """The only supported entry point for generated learning plans."""
 
@@ -32,3 +47,7 @@ class AIProvider(ABC):
     @abstractmethod
     def generate_plan(self, context: "LearningContext") -> Any:
         """Return a structured daily plan for the supplied context."""
+
+    def analyze_material(self, text: str) -> Any:
+        """Return structured material analysis; providers may override this."""
+        raise NotImplementedError("Material analysis is not supported")

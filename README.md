@@ -1,5 +1,20 @@
 # StudyOS AI
 
+> Sprint 10 adds an optional OpenAI Provider, resilient local fallback, and Study Room material intelligence. Database schema remains version 6.
+
+AI defaults to the offline Mock Provider. To enable OpenAI for a PowerShell session:
+
+```powershell
+$env:STUDYOS_AI_PROVIDER="openai"
+$env:STUDYOS_AI_MODEL="gpt-5.4-mini"
+$env:STUDYOS_AI_API_KEY="your-api-key"
+$env:STUDYOS_AI_TIMEOUT="20"
+$env:STUDYOS_AI_MAX_RETRIES="2"
+python main.py
+```
+
+The API key is read only from the environment and is never stored by StudyOS AI.
+
 > Sprint 9 adds task feedback, editable plans, plan history, response validation, and schema version 6.
 
 > Sprint 8 adds the provider-neutral Learning Planner, offline rule planning, and plan-to-task workflow without changing schema version 5.

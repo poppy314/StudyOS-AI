@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QThread, Qt, QTimer, pyqtSignal
 from PyQt6.QtTextToSpeech import QTextToSpeech
 from PyQt6.QtWidgets import (
     QFileDialog,
@@ -20,22 +20,38 @@ from PyQt6.QtWidgets import (
 
 from database.models import StudyMaterial, StudySession
 from services.study_room_service import StudyRoomService
+from services.material_ai_service import MaterialAIService
+from services.ai.provider import MaterialInsight
+from ui.components.material_analysis_worker import MaterialAnalysisWorker
 from ui.components.selectable_text import SelectableTextBrowser
+from ui.material_insight_dialog import MaterialInsightDialog
 from ui.word_dialog import AddWordDialog
 
 
 class StudyRoomPage(QWidget):
     """Import and read local materials inside a timed learning session."""
 
-    def __init__(self, study_room_service: StudyRoomService, parent=None) -> None:
+    tasks_created = pyqtSignal()
+
+    def __init__(
+        self,
+        study_room_service: StudyRoomService,
+        material_ai_service: MaterialAIService | None = None,
+        parent=None,
+    ) -> None:
         super().__init__(parent)
         self.study_room_service = study_room_service
+        self.material_ai_service = material_ai_service
         self.current_material: StudyMaterial | None = None
         self.active_session: StudySession | None = None
         self.tts = QTextToSpeech(self)
         self.session_timer = QTimer(self)
         self.session_timer.setInterval(1000)
         self.session_timer.timeout.connect(self._update_session_label)
+        self.analysis_thread: QThread | None = None
+        self.analysis_worker: MaterialAnalysisWorker | None = None
+        self.insight_dialog: MaterialInsightDialog | None = None
+        self._insight_material_id: int | None = None
         self._build_ui()
         self.tts.stateChanged.connect(self._on_tts_state_changed)
         self.refresh()
@@ -68,11 +84,16 @@ class StudyRoomPage(QWidget):
         self.end_button.clicked.connect(self._end_session)
         self.tts_button = QPushButton("Read aloud")
         self.tts_button.clicked.connect(self._toggle_tts)
+        self.ai_analysis_button = QPushButton("AI Analyze Material")
+        self.ai_analysis_button.clicked.connect(self._analyze_material)
+        self.analysis_status_label = QLabel("")
+        self.analysis_status_label.setObjectName("mutedText")
 
         controls = QHBoxLayout()
         controls.addWidget(self.start_button)
         controls.addWidget(self.end_button)
         controls.addWidget(self.tts_button)
+        controls.addWidget(self.ai_analysis_button)
         controls.addStretch()
 
         self.reader = SelectableTextBrowser()
@@ -87,6 +108,7 @@ class StudyRoomPage(QWidget):
         reader_layout.addWidget(self.material_title)
         reader_layout.addWidget(self.session_label)
         reader_layout.addLayout(controls)
+        reader_layout.addWidget(self.analysis_status_label)
         reader_layout.addWidget(self.reader, 1)
 
         content = QHBoxLayout()
@@ -117,6 +139,7 @@ class StudyRoomPage(QWidget):
         else:
             self.current_material = None
             self.reader.clear()
+            self.ai_analysis_button.setEnabled(False)
 
         self.active_session = self.study_room_service.get_active_session()
         self._sync_session_controls()
@@ -138,6 +161,69 @@ class StudyRoomPage(QWidget):
             self.reader.setPlainText(self.current_material.content)
         self.start_button.setEnabled(self.active_session is None)
         self.tts_button.setEnabled(bool(self.reader.toPlainText().strip()))
+        self.ai_analysis_button.setEnabled(
+            self.material_ai_service is not None and self.analysis_thread is None
+        )
+
+    def _analyze_material(self) -> None:
+        if (
+            self.current_material is None
+            or self.material_ai_service is None
+            or self.analysis_thread is not None
+        ):
+            return
+        material_id = self.current_material.id
+        self._insight_material_id = material_id
+        self.ai_analysis_button.setEnabled(False)
+        self.ai_analysis_button.setText("Analyzing...")
+        self.analysis_status_label.setText("Analyzing material locally or via provider...")
+
+        thread = QThread(self)
+        worker = MaterialAnalysisWorker(self.material_ai_service, material_id)
+        worker.moveToThread(thread)
+        thread.started.connect(worker.run)
+        worker.finished.connect(self._show_material_insight)
+        worker.failed.connect(self._analysis_failed)
+        worker.finished.connect(thread.quit)
+        worker.failed.connect(thread.quit)
+        worker.finished.connect(worker.deleteLater)
+        worker.failed.connect(worker.deleteLater)
+        thread.finished.connect(thread.deleteLater)
+        thread.finished.connect(self._analysis_thread_finished)
+        self.analysis_thread = thread
+        self.analysis_worker = worker
+        thread.start()
+
+    def _show_material_insight(self, insight: MaterialInsight) -> None:
+        self.analysis_status_label.setText("Material analysis complete.")
+        dialog = MaterialInsightDialog(insight, self)
+        dialog.add_tasks_requested.connect(
+            lambda: self._create_recommended_tasks(insight)
+        )
+        self.insight_dialog = dialog
+        dialog.show()
+
+    def _create_recommended_tasks(self, insight: MaterialInsight) -> None:
+        if self.material_ai_service is None or self._insight_material_id is None:
+            return
+        created = self.material_ai_service.create_recommended_tasks(
+            insight, self._insight_material_id
+        )
+        self.analysis_status_label.setText(
+            f"Added {len(created)} recommended tasks."
+        )
+        self.tasks_created.emit()
+
+    def _analysis_failed(self, message: str) -> None:
+        self.analysis_status_label.setText(message)
+
+    def _analysis_thread_finished(self) -> None:
+        self.analysis_thread = None
+        self.analysis_worker = None
+        self.ai_analysis_button.setText("AI Analyze Material")
+        self.ai_analysis_button.setEnabled(
+            self.current_material is not None and self.material_ai_service is not None
+        )
 
     def _import_material(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(

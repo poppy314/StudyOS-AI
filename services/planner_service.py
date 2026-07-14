@@ -46,7 +46,11 @@ class PlannerService:
         source = (
             "rule"
             if self.response_parser.used_fallback
-            else getattr(self.provider, "source", "ai")
+            else getattr(
+                self.provider,
+                "last_source",
+                getattr(self.provider, "source", "ai"),
+            )
         )
         with self.tasks.database.transaction() as connection:
             cursor = connection.execute(

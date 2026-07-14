@@ -6,12 +6,14 @@ import logging
 import sys
 
 from config.logging_config import configure_logging
+from config.ai_config import AIConfig
 from config.qt_runtime import prepare_qt_runtime
 from config.settings import settings
 from database.db import DatabaseManager
 from services.growth_service import GrowthService
-from services.ai.mock_provider import MockAIProvider
+from services.ai.factory import create_ai_provider
 from services.learning_context_service import LearningContextService
+from services.material_ai_service import MaterialAIService
 from services.planner_service import PlannerService
 from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
@@ -47,6 +49,7 @@ def run() -> int:
         statistics_service = StatisticsService(database)
         task_service = TaskService(database)
         growth_service = GrowthService(statistics_service, task_service)
+        ai_provider = create_ai_provider(AIConfig.from_env())
         context_service = LearningContextService(
             study_service,
             vocabulary_service,
@@ -54,7 +57,10 @@ def run() -> int:
             statistics_service,
         )
         planner_service = PlannerService(
-            context_service, MockAIProvider(), task_service
+            context_service, ai_provider, task_service
+        )
+        material_ai_service = MaterialAIService(
+            study_room_service, ai_provider, task_service
         )
         window = MainWindow(
             study_service,
@@ -64,6 +70,7 @@ def run() -> int:
             statistics_service,
             task_service,
             planner_service,
+            material_ai_service,
         )
         if window.startup_cancelled:
             logger.info("First-run setup was cancelled")

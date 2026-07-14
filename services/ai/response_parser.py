@@ -6,7 +6,7 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from services.ai.provider import PlanItem
+from services.ai.provider import MaterialInsight, PlanItem
 
 
 class PlanResponseParser:
@@ -39,7 +39,40 @@ class PlanResponseParser:
             raise ValueError("Plan response cannot be empty")
         return items
 
+    def parse_material_analysis(
+        self,
+        response: Any,
+        fallback: Callable[[], MaterialInsight],
+    ) -> MaterialInsight:
+        try:
+            return self.validate_material_analysis(response)
+        except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+            return fallback()
+
+    def validate_material_analysis(self, response: Any) -> MaterialInsight:
+        payload = json.loads(response) if isinstance(response, str) else response
+        if hasattr(payload, "model_dump"):
+            payload = payload.model_dump()
+        if not isinstance(payload, dict):
+            raise ValueError("Material analysis must be an object")
+        title = str(payload["title"]).strip()
+        summary = str(payload["summary"]).strip()
+        keywords = self._string_list(payload["keywords"], "keywords")
+        difficulty = str(payload["difficulty"]).strip().title()
+        steps = self._string_list(payload["learning_steps"], "learning_steps")
+        raw_tasks = payload["recommended_tasks"]
+        if not isinstance(raw_tasks, list) or not raw_tasks:
+            raise ValueError("recommended_tasks must be a non-empty list")
+        tasks = [self._parse_item(item) for item in raw_tasks]
+        if not title or not summary:
+            raise ValueError("Material title and summary are required")
+        if difficulty not in ("Beginner", "Intermediate", "Advanced"):
+            raise ValueError("Invalid material difficulty")
+        return MaterialInsight(title, summary, keywords, difficulty, steps, tasks)
+
     def _parse_item(self, item: Any) -> PlanItem:
+        if hasattr(item, "model_dump"):
+            item = item.model_dump()
         if isinstance(item, PlanItem):
             candidate = item
         elif isinstance(item, dict):
@@ -67,3 +100,12 @@ class PlanResponseParser:
             candidate.priority.lower(),
             candidate.description,
         )
+
+    @staticmethod
+    def _string_list(value: Any, field: str) -> list[str]:
+        if not isinstance(value, list):
+            raise ValueError(f"{field} must be a list")
+        items = [str(item).strip() for item in value if str(item).strip()]
+        if not items:
+            raise ValueError(f"{field} cannot be empty")
+        return items

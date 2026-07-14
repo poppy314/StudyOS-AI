@@ -2,6 +2,7 @@
 
 from services.growth_service import DashboardSummary, GrowthLevel, GrowthService
 from services.learning_context_service import LearningContext, LearningContextService
+from services.material_ai_service import MaterialAIService
 from services.planner_service import PlannerService
 from services.rule_planner import RulePlanner
 from services.ai.response_parser import PlanResponseParser
@@ -24,6 +25,7 @@ __all__ = [
     "GrowthService",
     "LearningContext",
     "LearningContextService",
+    "MaterialAIService",
     "GoalCompletionAnalysis",
     "ImportResult",
     "RecentActivity",

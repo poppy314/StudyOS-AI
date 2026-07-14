@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 from config.settings import AppSettings, settings
 from services.growth_service import GrowthService
 from services.planner_service import PlannerService
+from services.material_ai_service import MaterialAIService
 from services.statistics_service import StatisticsService
 from services.study_room_service import StudyRoomService
 from services.study_service import StudyService
@@ -55,6 +56,7 @@ class MainWindow(QMainWindow):
         statistics_service: StatisticsService,
         task_service: TaskService,
         planner_service: PlannerService,
+        material_ai_service: MaterialAIService,
         app_settings: AppSettings = settings,
     ) -> None:
         super().__init__()
@@ -65,6 +67,7 @@ class MainWindow(QMainWindow):
         self.statistics_service = statistics_service
         self.task_service = task_service
         self.planner_service = planner_service
+        self.material_ai_service = material_ai_service
         self.app_settings = app_settings
         self.startup_cancelled = False
         self.navigation_buttons: dict[str, QPushButton] = {}
@@ -97,11 +100,15 @@ class MainWindow(QMainWindow):
         self.tasks_page = TasksPage(self.task_service)
         self.goals_page = GoalsPage(self.study_service)
         self.vocabulary_page = VocabularyPage(self.vocabulary_service)
-        self.study_room_page = StudyRoomPage(self.study_room_service)
+        self.study_room_page = StudyRoomPage(
+            self.study_room_service, self.material_ai_service
+        )
         self.statistics_page = StatisticsPage(self.statistics_service)
         self.goals_page.goals_changed.connect(self.dashboard_page.refresh)
         self.planner_page.tasks_created.connect(self.dashboard_page.refresh)
         self.tasks_page.tasks_changed.connect(self.dashboard_page.refresh)
+        self.study_room_page.tasks_created.connect(self.dashboard_page.refresh)
+        self.study_room_page.tasks_created.connect(self.tasks_page.refresh)
         self.pages.addWidget(self.dashboard_page)
         self.pages.addWidget(self.planner_page)
         self.pages.addWidget(self.tasks_page)
